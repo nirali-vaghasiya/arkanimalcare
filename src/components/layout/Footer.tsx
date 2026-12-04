@@ -41,6 +41,9 @@ export default function Footer() {
               Practical animal care, since 1987. Rooted in Ireland, trusted by
               farmers across the country.
             </p>
+            <p className="mt-2 max-w-sm text-sm leading-relaxed">
+             Company Registration Number: 117201
+            </p>
             <div className="mt-5 flex gap-3">
               {SOCIAL_LINKS.map((s) => (
                 <a
@@ -106,17 +109,20 @@ export default function Footer() {
           Ark Animal Care
         </p>
 
-        <div className="relative mx-auto max-w-[1460px] px-4 pb-5 text-center text-xs text-dark-text/70 sm:px-6 lg:px-8 mt-3">
-          <p>© 2026 Ark Animal Care Ltd. Company Registration Number: 117201</p>
+        <div className="relative mx-auto max-w-[1460px] px-4 pb-5 text-center text-xs text-dark-text/70 sm:px-6 lg:px-8 mt-3 pt-[15px] flex items-center lg:justify-between justify-center lg:flex-nowrap flex-wrap">
+          <p>© Copyright - Ark Animal Care 2026 Part of Forte Healthcare Group</p>
           <div className="mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
             <a href="https://fortehealthcare.com/" className="transition-colors hover:text-primary">
-              Part of Forte Healthcare Group
+              www.fortehealthcare.com
             </a>
             <Link href="/terms-of-sale/" className="transition-colors hover:text-primary">
               Terms of Sale
             </Link>
             <Link href="/privacy-policy/" className="transition-colors hover:text-primary">
               Privacy Policy
+            </Link>
+            <Link href="https://www.digitalideas.ie/" className="transition-colors hover:text-primary">
+              Web Development by Digital Ideas
             </Link>
           </div>
         </div>

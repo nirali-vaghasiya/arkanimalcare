@@ -16,7 +16,7 @@ export default function TeamCTA({
   text = "Questions about a product or where to find it? We're here to help.",
 }: TeamCTAProps) {
   return (
-    <section className="mx-auto max-w-[1460px] px-6 py-10">
+    <section className="mx-auto max-w-[1460px] px-6 py-6 md:py-10">
       <div className="relative flex flex-col gap-6 overflow-hidden rounded-2xl bg-ink p-8 text-dark-text md:flex-row md:items-center md:justify-between md:p-10">
         <span aria-hidden className="pointer-events-none absolute -top-10 -left-6 font-serif text-[9rem] leading-none text-white/[0.04] select-none">
           “

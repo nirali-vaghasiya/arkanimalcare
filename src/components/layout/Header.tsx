@@ -5,12 +5,21 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import SocialIcon, { type SocialPlatform } from "@/components/ui/SocialIcon";
+import ArrowIcon from "@/components/ui/ArrowIcon";
 
 // TODO: replace with WPGraphQL menu query once the header nav menu location is confirmed (.clauderules F2)
+const PRODUCT_CHILDREN = [
+  { label: "Cattle", href: "/product-category/cattle/" },
+  { label: "Horses", href: "/product-category/horses/" },
+  { label: "Pig", href: "/product-category/pig/" },
+  { label: "Sheep", href: "/product-category/sheep/" },
+  { label: "Enviromental Products", href: "/product-category/enviromental-products/" },
+];
+
 const NAV_LINKS = [
   { label: "Home", href: "/" },
   { label: "About Us", href: "/about-us/" },
-  { label: "Our Products", href: "/our-products_en/" },
+  { label: "Our Products", href: "/our-products_en/", children: PRODUCT_CHILDREN },
   { label: "Bolus Range", href: "/brand/bolus-range/" },
   { label: "News", href: "/news/" },
   { label: "Contact Us", href: "/contact-us/" },
@@ -25,6 +34,7 @@ const SOCIAL_LINKS: { label: string; platform: SocialPlatform; href: string }[] 
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileProductsOpen, setMobileProductsOpen] = useState(false);
 
   // lock body scroll while the full-screen mobile menu is open
   useEffect(() => {
@@ -81,10 +91,32 @@ export default function Header() {
           <ul className="flex items-center gap-8">
             {NAV_LINKS.map((link) => (
               <li key={link.href} className="group relative">
-                <Link href={link.href} className="text-sm font-semibold tracking-wide text-ink-dark uppercase">
+                <Link href={link.href} className="flex items-center gap-1.5 text-sm font-semibold tracking-wide text-ink-dark uppercase">
                   {link.label}
+                  {link.children && (
+                    <svg viewBox="0 0 12 8" className="h-2.5 w-2.5 fill-none stroke-current transition-transform duration-200 group-hover:rotate-180">
+                      <path d="M1.5 1.5L6 6l4.5-4.5" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  )}
                 </Link>
                 <span className="absolute -bottom-1.5 left-0 h-0.5 w-0 bg-primary transition-all duration-300 group-hover:w-full" />
+
+                {link.children && (
+                  <div className="invisible absolute top-full left-1/2 z-50 w-60 -translate-x-1/2 pt-4 opacity-0 transition-all duration-200 group-hover:visible group-hover:opacity-100">
+                    <ul className="overflow-hidden rounded-2xl border border-border bg-white py-2 shadow-2xl shadow-ink/10">
+                      {link.children.map((child) => (
+                        <li key={child.href}>
+                          <Link
+                            href={child.href}
+                            className="flex items-center justify-between px-5 py-3 text-sm font-medium text-ink-dark transition-colors hover:bg-primary/5 hover:text-primary"
+                          >
+                            {child.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -114,27 +146,74 @@ export default function Header() {
         </button>
       </div>
 
-      {/* mobile full-screen menu */}
+      {/* mobile menu backdrop */}
       <div
-        className={`fixed inset-0 top-0 z-40 flex flex-col bg-dark text-dark-text transition-opacity duration-300 lg:hidden ${
+        aria-hidden
+        onClick={() => setMenuOpen(false)}
+        className={`fixed inset-0 z-40 bg-ink/50 transition-opacity duration-300 lg:hidden ${
           menuOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
         }`}
+      />
+
+      {/* mobile menu — 320px drawer sliding in from the right */}
+      <div
+        className={`fixed top-0 right-0 z-40 flex h-full w-[320px] max-w-[95vw] flex-col bg-dark text-dark-text shadow-2xl transition-transform duration-300 lg:hidden ${
+          menuOpen ? "translate-x-0" : "translate-x-full"
+        }`}
       >
-        <nav className="flex flex-1 flex-col items-center justify-center gap-6 px-6">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setMenuOpen(false)}
-              className="text-lg font-bold tracking-wide uppercase"
-            >
-              {link.label}
-            </Link>
-          ))}
+        <nav className="flex min-h-0 flex-1 flex-col justify-start gap-6 overflow-y-auto px-6 pt-24 pb-14">
+          {NAV_LINKS.map((link) =>
+            link.children ? (
+              <div key={link.href} className="flex flex-col gap-4">
+                <div className="flex items-center gap-2">
+                  <Link href={link.href} onClick={() => setMenuOpen(false)} className="text-lg font-bold tracking-wide uppercase">
+                    {link.label}
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label={mobileProductsOpen ? "Hide product ranges" : "Show product ranges"}
+                    aria-expanded={mobileProductsOpen}
+                    onClick={() => setMobileProductsOpen((open) => !open)}
+                    className="flex h-7 w-7 items-center justify-center"
+                  >
+                    <svg
+                      viewBox="0 0 12 8"
+                      className={`h-2.5 w-2.5 fill-none stroke-current transition-transform duration-200 ${mobileProductsOpen ? "rotate-180" : ""}`}
+                    >
+                      <path d="M1.5 1.5L6 6l4.5-4.5" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                </div>
+                {mobileProductsOpen && (
+                  <div className="flex flex-col gap-3">
+                    {link.children.map((child) => (
+                      <Link
+                        key={child.href}
+                        href={child.href}
+                        onClick={() => setMenuOpen(false)}
+                        className="text-sm font-medium tracking-wide text-dark-text/70 uppercase"
+                      >
+                        {child.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setMenuOpen(false)}
+                className="text-lg font-bold tracking-wide uppercase"
+              >
+                {link.label}
+              </Link>
+            )
+          )}
           <Link
             href="/find-your-nearest-stockist/"
             onClick={() => setMenuOpen(false)}
-            className="btn-shine mt-4 rounded-full bg-primary px-8 py-3 text-sm font-semibold text-white"
+            className="btn-shine mt-4 mb-2 w-fit shrink-0 rounded-full bg-primary px-8 py-3 text-sm font-semibold text-white"
           >
             Find Your Nearest Stockist
           </Link>

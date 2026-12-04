@@ -60,7 +60,7 @@ export default function Home() {
           aria-hidden
           className="animate-float-slow pointer-events-none absolute -top-24 -right-24 h-[420px] w-[420px] rounded-full bg-primary/5 md:h-[560px] md:w-[560px]"
         />
-        <div className="relative mx-auto grid max-w-[1460px] gap-10 px-6 py-16 md:grid-cols-2 md:items-center md:py-28">
+        <div className="relative mx-auto grid max-w-[1460px] gap-10 px-6 py-12 md:grid-cols-2 md:items-center md:py-28">
           <div>
             <span className="animate-fade-up badge-eyebrow">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
@@ -137,8 +137,8 @@ export default function Home() {
             <div className="animate-float-slow absolute -bottom-6 -left-6 hidden max-w-[220px] items-start gap-2 rounded-xl border border-border bg-white p-4 shadow-lg md:flex">
               <span className="mt-0.5 text-2xl leading-none text-primary/30">“</span>
               <div>
-                <p className="text-sm font-bold text-ink-dark">Easy to use, no mess.</p>
-                <p className="mt-1 text-xs text-muted">Larry Hannon, Dairy Farmer, Co. Kildare</p>
+                <p className="text-sm font-bold text-ink-dark">Rooted in Ireland.</p>
+                <p className="mt-1 text-xs text-muted">Focused on farm animals.</p>
               </div>
             </div>
             <div className="absolute -top-5 -right-5 hidden rounded-full bg-primary px-4 py-2 text-center shadow-lg md:block">
@@ -179,7 +179,7 @@ export default function Home() {
       </section>
 
       {/* Range */}
-      <section className="mx-auto max-w-[1460px] px-6 py-20">
+      <section className="mx-auto max-w-[1460px] px-6 py-12 md:py-20">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="badge-eyebrow">
@@ -221,7 +221,7 @@ export default function Home() {
       </section>
 
       {/* Featured */}
-      <section className="bg-white py-20">
+      <section className="bg-white py-12 md:py-20">
         <div className="mx-auto max-w-[1460px] px-6">
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -245,8 +245,8 @@ export default function Home() {
       </section>
 
       {/* Stories */}
-      <section className="mx-auto max-w-[1460px] px-6 py-10">
-       <div className="rounded-2xl bg-warm p-8 md:p-10">
+      <section className="mx-auto max-w-[1460px] px-6 py-6 md:py-10">
+       <div className="rounded-2xl bg-warm p-6 md:p-10">
         <span className="badge-eyebrow">
           <span className="h-1.5 w-1.5 rounded-full bg-primary" />
           What farmers say
@@ -276,7 +276,7 @@ export default function Home() {
       />
 
       {/* Newsletter */}
-      <section className="mx-auto my-10 max-w-[1460px] px-6">
+      <section className="mx-auto my-6 max-w-[1460px] px-6 md:my-10">
         <div className="relative overflow-hidden rounded-2xl border border-[#e5e2dd] bg-newsletter px-6 py-12 md:px-14">
           <div
             aria-hidden

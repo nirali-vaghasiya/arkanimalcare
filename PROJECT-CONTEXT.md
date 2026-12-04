@@ -19,6 +19,52 @@
 
 ## Log
 
+### 2026-12-04 (update 30) — Dynamic single news/post page via WPGraphQL (first real GraphQL wiring)
+- Added `src/lib/graphql-client.ts` (`fetchGraphQL` wrapper, `next: { revalidate: 604800 }` — 1 week cache, per user ask) and `src/lib/queries/posts.ts` (`getPostBySlug` — one `postBy`/`post(idType: URI)` call, only title/date/content/featuredImage/categories, per H4.1).
+- New `app/[slug]/page.tsx` — dynamic catch-all for any WP post slug (e.g. `/ark-animal-care-joins-the-future-of-farming-online-panel/`), one GraphQL call via `getPostBySlug`, 404s via `notFound()` if the slug doesn't resolve. Does not collide with existing static routes (`/news`, `/brand/...`, `/product-category/...`, `/our-products_en`) — Next.js matches static segments first.
+- New `src/components/news/NewsPostContent.tsx` (breadcrumb/eyebrow/date/category hero + featured image + WP `content` HTML via `dangerouslySetInnerHTML`, `prose` styling) + `app/[slug]/loading.tsx` + `src/components/ui/Skeleton.tsx` (was missing, referenced by rules but never created).
+- NOTE: the specific page requested (`ark-animal-care-joins-the-future-of-farming-online-panel`) is Elementor/page-builder-built on the WP side — its `content` field comes back empty from WPGraphQL (confirmed via direct GraphQL query), so that one post renders hero + featured image only, no body HTML. Every normal WP-editor post (8 of the 9 on `/news`) renders full content fine (verified with `/hello-world/` → "Scour" post, full article HTML renders). This is a WP-side limitation, not a Next.js bug — would need an Elementor-content-exposing plugin on the backend to fix, flagged to user.
+- Verified desktop + 320px width in the built-in browser on both the Elementor post and a normal-content post, no console errors.
+
+### 2026-12-04 (update 29) — Mobile drawer scroll/clipping fix when "Our Products" expands
+- `Header.tsx`: the mobile drawer's `<nav>` was `justify-center` with no `min-h-0` — once the "Our Products" accordion opened, the centered content grew taller than the drawer and `overflow-y-auto` couldn't scroll properly (flex items without `min-h-0` refuse to shrink, so the box just clipped content, "Find Your Nearest Stockist" button and the bottom links got cut off, matching the user's screenshot).
+- Fixed: `nav` is now `min-h-0 ... justify-start` with `pt-24 pb-14` (content starts below the fixed close button instead of trying to vertically center), so it scrolls its full height properly instead of clipping. Also added `shrink-0 mb-2` to the stockist button so it keeps its own space at the bottom of the scroll area.
+- Verified: opened the drawer, expanded "Our Products" (longest state), scrolled to the bottom — News/Contact Us/stockist button/social icons are all fully visible now, nothing cut off.
+
+### 2026-12-04 (update 28) — Mobile menu as a right-side 320px drawer + fixed black/red heading split
+- `Header.tsx`: mobile menu changed from a full-width/full-screen overlay to a `fixed right-0` drawer, `w-[320px] max-w-[85vw]`, sliding in via `translate-x-full` → `translate-x-0`, with a separate semi-transparent backdrop (`bg-ink/50`, click to close) behind it instead of the drawer itself covering the page — matches the user's reference screenshot (drawer from the right, not edge-to-edge).
+- `ProductsPageHero.tsx`: the heading was wrongly rendering the WHOLE title in black with a red underline stretched under all of it. Replaced the single `heading` string prop with `heading` (plain black part) + `highlight` (red text + the red squiggle underline under just that part) + optional `highlightBreak` (puts the highlight on its own line) — exactly the home hero's "Good care." (black) / "From the first day." (red, underlined) pattern.
+- Updated all 4 callers: news → black "From the farm." / red+break "From the team.", our-products_en → black "Care for every part of the" / red "farm.", bolus-range → black "Bolus" / red "Range", cattle → red-only "Cattle" (no natural black part for a single word).
+- Verified mobile drawer open/close at 320px and the black/red heading split on all 4 pages (desktop) in the built-in browser, no console errors.
+
+### 2026-12-04 (update 27) — Header "Our Products" dropdown submenu
+- `Header.tsx`: `NAV_LINKS` items can now carry a `children` array; "Our Products" lists Cattle / Horses / Pig / Sheep / Enviromental Products (`/product-category/<slug>/` — only `cattle` is actually built yet, the rest 404 until those category pages exist, per `.clauderules` F2/the ARK product-category work in progress).
+- Desktop: hover on "Our Products" shows a small chevron that flips, and a rounded white card dropdown (shadow, divider-free rows, hover tint + arrow icon per row) below the nav item — same visual language as `ProductCard`/`NewsCard` hover accents.
+- Mobile: a separate chevron button next to "Our Products" toggles an inline accordion of the same 5 links (centered, smaller/muted text) inside the existing full-screen dark menu — tapping a link still closes the whole menu via the existing `onClick`.
+- Verified hover dropdown on desktop and the accordion open/close on 375px in the built-in browser, no console errors.
+
+### 2026-12-04 (update 26) — News page + red underline on listing page titles
+- New `app/news/page.tsx`: same Hero → grid → TeamCTA pattern as the other listing pages. Scraped the 9 live `/news/` posts (title, image, date, category) into `src/lib/data/news.ts`, and built `src/components/news/NewsCard.tsx` (image, category pill + date, title, "Read more" arrow — same elevation/hover language as `ProductCard`) rendered 3-up in `ProductsGrid`-style grid.
+- `ProductsPageHero.tsx`: heading now gets the home-hero's red squiggle SVG underline (user ask: "home page jevu kro addhu red color niche line jevu") — automatically applies to all 4 listing pages that use this component (news, our-products_en, bolus-range, product-category/cattle), no per-page change needed.
+- Verified desktop + 320px in the built-in browser on all 4 pages — underline wraps correctly under multi-line headings (news page's two-line heading), Cattle's two-column hero still looks right with the underline, no console errors.
+
+### 2026-12-04 (update 25) — Cattle category page (/product-category/cattle/)
+- `ProductsPageHero` extended with an optional `heroImage` prop: when set, renders a two-column warm-bg card (text left, photo right, matching live `product-category/cattle` layout) instead of the plain text-only hero used by `/our-products_en/` and `/brand/bolus-range/`. Stacks to image-below-text on mobile.
+- `src/lib/data/products.ts`: added `ARKGUARD CALF` product (present on live cattle page, missing from the earlier scrape) and a `cattle` flag on the 9 cattle-category products (Calf Saver, Colostart for Calves, ARKGUARD CALF, Charcovet Gel, Hydrafast, Lubreze, Pro Cud, Recofast Entericum, Recofast Liquid 100ml) + `cattleProducts` export.
+- New route `app/product-category/cattle/page.tsx` — same Hero → CategoryFilterNav → ProductsGrid → TeamCTA pattern as the other two listing pages, cattle hero photo from the live WP upload.
+- Verified desktop + 320px in the built-in browser — hero image/text stack correctly, active "Cattle" pill highlighted, no console errors.
+- Other category pills (Sheep/Pigs/Horses/Farm hygiene) still 404 — not built yet, only Cattle was requested.
+
+### 2026-12-04 (update 24) — Our Products + Bolus Range pages, mobile section spacing fixed
+- Measured live `our-products_en` and `brand/bolus-range` pages (breadcrumb + heading hero on warm bg, category pill nav, 4-col product grid, TeamCTA at the bottom) and rebuilt both with the home page's own look (Montserrat/Jakarta fonts, same color tokens, same `ProductCard`/`TeamCTA` components).
+- New shared components: `src/components/shop/ProductsPageHero.tsx` (breadcrumb + eyebrow + heading), `src/components/shop/CategoryFilterNav.tsx` (pill nav, highlights active range), `src/components/shop/ProductsGrid.tsx` (renders the homepage's `ProductCard` in a grid — explicit user ask: "home page ma je product na card che teno j use krvo").
+- New data file `src/lib/data/products.ts` — static list of all 29 products (name/href/src) scraped from the live site's HTML, plus a `bolus: true` flag for the 5 bolus-range items and the shared `categoryFilters` pill list. Not WPGraphQL yet (live backend's WooCommerce/WooGraphQL status still unconfirmed — see open blockers).
+- New routes: `app/our-products_en/page.tsx` (all 29 products) and `app/brand/bolus-range/page.tsx` (5 bolus products only), both: Hero → CategoryFilterNav → ProductsGrid → TeamCTA.
+- Mobile spacing fix (user ask: gap between sections too large on mobile, same bug on home page): changed fixed `py-20`/`py-16`/`py-10` section paddings in `app/page.tsx` and `TeamCTA.tsx` to mobile-first responsive pairs (`py-12 md:py-20`, `py-12 md:py-28`, `py-6 md:py-10`, `my-6 md:my-10`) — Range, Featured, Stories, Newsletter and TeamCTA sections now have tighter, consistent gaps on mobile instead of the desktop-sized gaps bleeding onto 320–414px screens.
+- Added `.claude/launch.json` (was referenced as already added in update 16's log but was missing from disk) so the built-in browser's `preview_start` can launch `npm run dev` on port 3000.
+- Verified both new pages + the home page at desktop and 320px width in the built-in browser: card grid, pill nav active state, breadcrumb, and section spacing all check out, no console errors.
+- TODO: product listing is still static (not WPGraphQL-driven) and the card's description text is a generic placeholder (WP listing data has no excerpt) — revisit once WooCommerce/WooGraphQL is confirmed on the backend (F2 blocker).
+
 ### 2026-12-04 (update 23) — Testimonial float, trust-icon flip, product/category card redesign (no hover border)
 - Hero testimonial card ("Easy to use, no mess.") now has `.animate-float-slow` so it gently bobs up/down, per user's annotated screenshot.
 - Trust strip icons: on hover the icon itself now does `scaleX(-1)` (mirror flip), per user's annotated screenshot, instead of only the row background tinting.
