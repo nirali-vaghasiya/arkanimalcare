@@ -4,6 +4,9 @@ import { fetchWPRest } from "@/lib/wpRest";
 import { productTags } from "@/lib/cacheTags";
 import type { WCProduct, WCProductTerm } from "@/types/product";
 
+// Store API honours _fields; cards need only these, payload drops ~60%
+const CARD_FIELDS = "name,slug,images";
+
 export interface FilterPill {
   label: string;
   href: string;
@@ -18,8 +21,8 @@ export interface ProductGroup {
 // Pill nav on every listing page; built from live categories + brands, no hardcoded list
 async function loadFilterPills(): Promise<FilterPill[]> {
   const [categories, brands] = await Promise.all([
-    fetchWPRest<WCProductTerm[]>(`/wc/store/v1/products/categories?per_page=100`),
-    fetchWPRest<WCProductTerm[]>(`/wc/store/v1/products/brands?per_page=100`),
+    fetchWPRest<WCProductTerm[]>(`/wc/store/v1/products/categories?per_page=100&_fields=name,slug`),
+    fetchWPRest<WCProductTerm[]>(`/wc/store/v1/products/brands?per_page=100&_fields=name,slug`),
   ]);
   return [
     { label: "All products", href: "/our-products_en/" },
@@ -35,7 +38,7 @@ export async function getAllProductsPage() {
   cacheLife("hours");
 
   const [products, filters] = await Promise.all([
-    fetchWPRest<WCProduct[]>(`/wc/store/v1/products?per_page=100`),
+    fetchWPRest<WCProduct[]>(`/wc/store/v1/products?per_page=100&_fields=${CARD_FIELDS}`),
     loadFilterPills(),
   ]);
   return { products, filters };
@@ -47,7 +50,7 @@ export async function getCategoryPage(slug: string) {
   cacheLife("hours");
 
   const [products, filters] = await Promise.all([
-    fetchWPRest<WCProduct[]>(`/wc/store/v1/products?category=${slug}&per_page=100`),
+    fetchWPRest<WCProduct[]>(`/wc/store/v1/products?category=${slug}&per_page=100&_fields=${CARD_FIELDS},categories`),
     loadFilterPills(),
   ]);
   // Category name comes off the products' own `categories` field, no second lookup
@@ -62,7 +65,7 @@ export async function getBrandPage(slug: string) {
   cacheLife("hours");
 
   const [products, filters] = await Promise.all([
-    fetchWPRest<WCProduct[]>(`/wc/store/v1/products?brand=${slug}&per_page=100`),
+    fetchWPRest<WCProduct[]>(`/wc/store/v1/products?brand=${slug}&per_page=100&_fields=${CARD_FIELDS},brands`),
     loadFilterPills(),
   ]);
   const found = products[0]?.brands.find((b) => b.slug === slug);
@@ -80,7 +83,7 @@ export async function getProductPage(slug: string) {
   if (!product) return { product: null, related: [] as WCProduct[] };
   const firstCategory = product.categories[0]?.slug;
   const related = firstCategory
-    ? await fetchWPRest<WCProduct[]>(`/wc/store/v1/products?category=${firstCategory}&per_page=100`)
+    ? await fetchWPRest<WCProduct[]>(`/wc/store/v1/products?category=${firstCategory}&per_page=5&exclude[]=${product.id}&_fields=${CARD_FIELDS}`)
     : [];
   return { product, related };
 }

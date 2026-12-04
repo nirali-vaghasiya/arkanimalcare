@@ -29,13 +29,18 @@
 
 ## Log
 
+
+
 ### 2026-12-04 (update 46) — Site-wide cache rework (all WP data from cache, 1 cached call per page)
 - Every WP read is now a `"use cache"` function; WordPress is hit only on a cache miss. `fetchWPRest(path)` in `src/lib/wpRest.ts` is a plain fetch (no revalidate arg). Profiles in `next.config.mjs`: `hours` = 1h (products, categories, brands), `weeks` = 7d (news, stockists, SLP, geocode). Failed fetches throw so they are never cached.
 - 1 cached call per page: `getAllProductsPage`, `getCategoryPage(slug)`, `getBrandPage(slug)`, `getProductPage(slug)` (product + related) in `queries/products.ts`; `getAllPosts`, `getPostPage(slug)` (post + "more news") in `queries/posts.ts`. Old multi-call helpers removed. Layout still calls `getStockistSettings` (cached, weekly).
 - Tags (`src/lib/cacheTags.ts`): every entry has `all` + family (`products`/`news`/`stockists`) + page tag (`product:<slug>`, `category:<slug>`, `brand:<slug>`, `post:<slug>`, `page:news`, `page:our-products`).
 - Clear URL: `/api/revalidate?secret=<REVALIDATE_SECRET>&tag=all` (everything) or `tag=products`, `tag=product:calf-saver,post:xyz` (comma list), optional `&path=/product/calf-saver`. Unknown tags give 400.
-- User to-do: RESTART the dev server (next.config changed; cacheLife profiles load only on start), set `REVALIDATE_SECRET` on Vercel. Not verified at runtime (dev server was already running on :3000, not restarted by me); only `tsc --noEmit` is clean. Home page + static pages have no WP fetch, so nothing to cache there.
+- User to-do: RESTART the dev server (next.config changed; cacheLife profiles load only on start), set `REVALIDATE_SECRET` on Vercel. Home page + static pages have no WP fetch, so nothing to cache there.
 - Cart is not built yet; when it is, it must stay uncached (no-store / client side).
+- Reload fix: Next dev bypasses `use cache` on a browser hard reload (`Cache-Control: no-cache`). Root `proxy.ts` strips `cache-control`/`pragma` from page requests, so reload keeps the cache (verified: 4-5s -> 0.23s). Production never did this.
+- Cache map (auto clear / page tag): `/our-products_en/` 1h `page:our-products`; `/product-category/<slug>/` 1h `category:<slug>`; `/brand/<slug>/` 1h `brand:<slug>`; `/product/<slug>/` 1h `product:<slug>`; `/news/` 1w `page:news`; `/<post>/` 1w `post:<slug>`; stockist pages, layout banner and `/stockists/` 1w, tag `stockists` only (no page tag). Family tags: `products`, `news`, `stockists`; `all` clears everything. Home and static pages have no WP fetch.
+- Runtime check done: pages 200, 2nd visit 0.1-0.45s, `tag=all` refetches then caches again, bad tag 400, no secret 401. Dev server was restarted by me (old PID killed); hour/week auto-expiry not waited out.
 
 ### 2026-12-04 (update 45) — `/stockists` page built on the Store Locator Plus (SLP) plugin
 - Audit result: SLP is still live only on WP page 56 `/stockists/` (+ French 617 via "Menu fr", + blog `staldren` links to it); main nav button uses the KG locator.
