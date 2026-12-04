@@ -48,3 +48,14 @@ package-lock.json
 PROJECT-CONTEXT.md
 # Internal working docs
 PROJECT-CONTEXT.md
+
+# SCF import files (internal)
+scf-header-import.json
+scf-footer-import.json
+scf-about-import.json
+scf-privacy-import.json
+scf-privacy-seed.php
+scf-terms-import.json
+scf-terms-seed.php
+scf-christmas-import.json
+scf-christmas-seed.php

@@ -6,6 +6,8 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import FloatingStockistBanner from "@/components/stockist/FloatingStockistBanner";
 import { getStockistSettings } from "@/lib/stockists";
+import { getHeader } from "@/lib/queries/header";
+import { getFooter } from "@/lib/queries/footer";
 import "./globals.css";
 
 const bodyFont = Plus_Jakarta_Sans({
@@ -30,16 +32,16 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const stockistSettings = await getStockistSettings();
+  const [stockistSettings, header, footer] = await Promise.all([getStockistSettings(), getHeader(), getFooter()]);
   return (
     <html
       lang="en"
       className={`${bodyFont.variable} ${headingFont.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <Header />
+        <Header data={header} />
         <main className="flex-1">{children}</main>
-        <Footer />
+        <Footer data={footer} socials={header.socials} />
         <Suspense fallback={null}>
           <FloatingStockistBanner settings={stockistSettings} />
         </Suspense>
