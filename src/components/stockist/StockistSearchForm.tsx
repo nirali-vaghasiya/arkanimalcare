@@ -40,7 +40,7 @@ export default function StockistSearchForm({ busy, query, onQuery, onSearch, onL
           disabled={busy}
           aria-label="Search"
           title="Search"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white hover:bg-primary-alt disabled:opacity-60"
+          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-white hover:bg-primary-alt disabled:cursor-not-allowed disabled:opacity-60"
         >
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden className="fill-current"><path d={SEARCH_ICON} /></svg>
         </button>
@@ -50,7 +50,7 @@ export default function StockistSearchForm({ busy, query, onQuery, onSearch, onL
         type="button"
         onClick={onLocate}
         disabled={busy}
-        className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink-dark shadow-sm hover:text-primary disabled:opacity-60"
+        className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink-dark shadow-sm hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
       >
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden className="fill-primary"><path d={PIN_ICON} /></svg>
         Use my location

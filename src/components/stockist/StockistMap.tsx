@@ -4,11 +4,21 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import type { Stockist } from "@/types/stockist";
 import type { Selection } from "@/hooks/useStockistLocator";
 
+// Just what the map needs, so both locators (KG and SLP) can share it
+export interface MapPoint {
+  name: string;
+  address: string;
+  lat: string;
+  lng: string;
+}
+
 interface Props {
-  stockists: Stockist[];
+  stockists: MapPoint[];
+  center?: [number, number];
+  zoom?: number;
+  heightClass?: string;
   selected: Selection | null;
   onMarkerClick: (index: number) => void;
   message: string;
@@ -29,7 +39,7 @@ const PIN_ACTIVE = "bg-ink-dark scale-[1.2]";
 
 const PIN_HTML = (n: number) => `<span class="${PIN_BASE} ${PIN_IDLE}">${n}</span>`;
 
-export default function StockistMap({ stockists, selected, onMarkerClick, message, style }: Props) {
+export default function StockistMap({ stockists, selected, onMarkerClick, message, style, center = [53.4, -7.9], zoom = 6, heightClass = "h-[360px] min-[900px]:h-auto min-[900px]:min-h-[650px] min-[900px]:flex-1" }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.Marker[]>([]);
@@ -39,7 +49,7 @@ export default function StockistMap({ stockists, selected, onMarkerClick, messag
 
   useEffect(() => {
     if (!boxRef.current) return;
-    const map = L.map(boxRef.current, { scrollWheelZoom: false }).setView([53.4, -7.9], 6);
+    const map = L.map(boxRef.current, { scrollWheelZoom: false }).setView(center, zoom);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -122,12 +132,12 @@ export default function StockistMap({ stockists, selected, onMarkerClick, messag
   }, [selected, stockists]);
 
   return (
-    <div className="relative isolate z-0 min-h-[360px] min-[900px]:min-h-[650px] min-[900px]:flex-1">
+    <div className={`relative isolate z-0 ${heightClass}`}>
       <div
         ref={boxRef}
         role="application"
         aria-label="Map of stockists"
-        className={`h-[360px] w-full overflow-hidden rounded-2xl min-[900px]:absolute min-[900px]:inset-0 min-[900px]:h-full ${TILE_STYLE[style]}`}
+        className={`absolute inset-0 overflow-hidden rounded-2xl ${TILE_STYLE[style]}`}
       />
       {message && (
         <p className="pointer-events-none absolute inset-0 z-[500] flex items-center justify-center rounded-2xl bg-white/70 p-6 text-center text-sm font-semibold text-ink-dark">

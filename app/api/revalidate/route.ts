@@ -1,10 +1,13 @@
 // app/api/revalidate/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { TAG_PATTERN } from "@/lib/cacheTags";
 
-const ALLOWED_TAGS = ["stockists"];
-
-// Manual cache clear: open /api/revalidate?secret=<REVALIDATE_SECRET>&tag=stockists in a browser
+// Manual cache clear (secret required):
+//   ?tag=all                      everything
+//   ?tag=products | news | stockists | categories | brands
+//   ?tag=product:calf-saver,category:cattle,brand:bolus-range,post:my-post,page:news,page:our-products
+//   ?path=/product/calf-saver     also drops the rendered page for that URL
 export async function GET(request: NextRequest) {
   const secret = process.env.REVALIDATE_SECRET;
   const params = request.nextUrl.searchParams;
@@ -12,12 +15,16 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
 
-  const tag = params.get("tag") ?? "stockists";
-  if (!ALLOWED_TAGS.includes(tag)) {
-    return NextResponse.json({ ok: false, error: "Unknown tag" }, { status: 400 });
+  const tags = (params.get("tag") ?? "").split(",").map((t) => t.trim()).filter(Boolean);
+  const path = params.get("path");
+  if (!tags.length && !path) {
+    return NextResponse.json({ ok: false, error: "Pass tag= and/or path=" }, { status: 400 });
   }
+  const bad = tags.find((t) => !TAG_PATTERN.test(t));
+  if (bad) return NextResponse.json({ ok: false, error: `Unknown tag: ${bad}` }, { status: 400 });
 
   // expire 0 = the very next visit gets fresh data, no stale copy served
-  revalidateTag(tag, { expire: 0 });
-  return NextResponse.json({ ok: true, cleared: tag });
+  tags.forEach((t) => revalidateTag(t, { expire: 0 }));
+  if (path) revalidatePath(path);
+  return NextResponse.json({ ok: true, cleared: tags, path });
 }

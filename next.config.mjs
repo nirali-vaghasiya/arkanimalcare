@@ -3,6 +3,11 @@ const nextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // override built-in profiles: hours = products/categories (1h), weeks = everything else (7d); both cleared on demand via /api/revalidate
+  cacheLife: {
+    hours: { stale: 300, revalidate: 3600, expire: 86400 },
+    weeks: { stale: 3600, revalidate: 604800, expire: 1209600 },
+  },
   images: {
     minimumCacheTTL: 2592000,
     remotePatterns: [

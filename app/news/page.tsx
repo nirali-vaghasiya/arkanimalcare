@@ -8,7 +8,7 @@ import { getPostImage, getPostCategory, formatPostDate, decodeWPEntities } from 
 const WP_URL = process.env.NEXT_PUBLIC_WP_URL as string;
 
 export default async function NewsPage() {
-  const posts = await getAllPosts(); // 1 REST call, all cards
+  const posts = await getAllPosts(); // 1 cached call, all cards
 
   return (
     <main>
