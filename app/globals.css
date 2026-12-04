@@ -1,26 +1,41 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --color-primary: #a81010;
+  --color-primary-alt: #850b0b;
+  --color-ink: #242628;
+  --color-body: #535658;
+  --color-muted: #666666;
+  --color-warm: #f5f2ec;
+  --color-trust: #fafafa;
+  --color-newsletter: #faf8f5;
+  --color-border: #e5e5e5;
+  --color-white: #ffffff;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-primary: var(--color-primary);
+  --color-ink: var(--color-ink);
+  --color-muted: var(--color-muted);
+  --color-primary-alt: var(--color-primary-alt);
+  --color-body: var(--color-body);
+  --color-warm: var(--color-warm);
+  --color-trust: var(--color-trust);
+  --color-newsletter: var(--color-newsletter);
+  --color-border: var(--color-border);
+  --font-sans: var(--font-jakarta);
+  --font-heading: var(--font-montserrat);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-white);
+  color: var(--color-body);
+  font-family: var(--font-jakarta), Arial, Helvetica, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-montserrat), Arial, Helvetica, sans-serif;
 }
