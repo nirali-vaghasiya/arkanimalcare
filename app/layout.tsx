@@ -1,8 +1,11 @@
 // app/layout.tsx
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Montserrat } from "next/font/google";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import FloatingStockistBanner from "@/components/stockist/FloatingStockistBanner";
+import { getStockistSettings } from "@/lib/stockists";
 import "./globals.css";
 
 const bodyFont = Plus_Jakarta_Sans({
@@ -22,11 +25,12 @@ export const metadata: Metadata = {
   description: "Practical animal care since 1987. Nutrition, health and farm hygiene products from Ark Animal Care, Ireland.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const stockistSettings = await getStockistSettings();
   return (
     <html
       lang="en"
@@ -36,6 +40,9 @@ export default function RootLayout({
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />
+        <Suspense fallback={null}>
+          <FloatingStockistBanner settings={stockistSettings} />
+        </Suspense>
       </body>
     </html>
   );

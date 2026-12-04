@@ -56,6 +56,24 @@
   overview of what was just done, so the next prompt can pick up correctly.
   Never skip either half, even for a small change.
 
+## 0.5 Backend (WordPress) code NEVER goes inside the Next.js project
+
+  This repo is the Next.js frontend only. Any WordPress-side code — plugins,
+  mu-plugins, theme changes, PHP snippets, REST/GraphQL endpoint code, plugin
+  zips — must NOT be created in this folder (no wp-plugin/, backend/, php/ etc.).
+
+  - Write backend code in the local WordPress install instead:
+    F:\Wamp64\www\arkanimalcare0412\wp-content\plugins\<plugin-name>\
+    (or mu-plugins / the theme there, if that is what the task needs)
+  - If the live backend (arkanimalcare.getkgkrunch.com) needs it, tell the user
+    exactly what to upload/activate/configure — Claude does not deploy it.
+  - If backend work is needed for a Next.js task, say so up front and list what
+    the user must do on the WP side (upload, activate, settings, env values).
+  - Next.js side only reads the result (GraphQL/REST) — see Section A1.
+  - ANY change to a plugin file (even a small one) must be told to the user in
+    the same reply: which plugin, which file, what changed, and that the live
+    copy needs re-uploading (or that it does not).
+
 # ─────────────────────────────────────────────
 # SECTION G: DESIGN SYSTEM — PIXEL PERFECT (extract live from the real site)
 # Rule: match the live site exactly. No guessing, no approximation.
