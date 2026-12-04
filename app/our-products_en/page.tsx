@@ -1,11 +1,13 @@
 // app/our-products_en/page.tsx
 import ProductsPageHero from "@/components/shop/ProductsPageHero";
 import CategoryFilterNav from "@/components/shop/CategoryFilterNav";
-import ProductsGrid from "@/components/shop/ProductsGrid";
+import DynamicProductsGrid from "@/components/shop/DynamicProductsGrid";
 import TeamCTA from "@/components/layout/TeamCTA";
-import { allProducts } from "@/lib/data/products";
+import { getAllProducts, getFilterPills } from "@/lib/queries/products";
 
-export default function OurProductsPage() {
+export default async function OurProductsPage() {
+  const [products, filters] = await Promise.all([getAllProducts(), getFilterPills()]);
+
   return (
     <main>
       <ProductsPageHero
@@ -17,9 +19,9 @@ export default function OurProductsPage() {
       />
 
       <section className="mx-auto max-w-[1460px] px-6 py-10 md:py-14">
-        <CategoryFilterNav activeHref="/our-products_en/" />
+        <CategoryFilterNav filters={filters} activeHref="/our-products_en/" />
         <div className="mt-8 md:mt-10">
-          <ProductsGrid products={allProducts} />
+          <DynamicProductsGrid products={products} />
         </div>
       </section>
 

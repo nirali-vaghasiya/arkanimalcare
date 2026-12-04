@@ -1,8 +1,22 @@
 // src/types/post.ts
+// shapes match wp-json/wp/v2/posts (with _embed=wp:featuredmedia,wp:term), not WPGraphQL
+export interface WPPostCategory {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+export interface WPPostEmbedded {
+  "wp:featuredmedia"?: { source_url: string; alt_text: string }[];
+  "wp:term"?: WPPostCategory[][];
+}
+
 export interface WPPost {
-  title: string;
+  id: number;
+  slug: string;
   date: string;
-  content: string;
-  featuredImage: { node: { sourceUrl: string; altText: string } } | null;
-  categories: { nodes: { name: string; slug: string }[] };
+  title: { rendered: string };
+  content: { rendered: string };
+  excerpt: { rendered: string };
+  _embedded?: WPPostEmbedded;
 }

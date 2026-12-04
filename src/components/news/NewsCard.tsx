@@ -2,9 +2,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import ArrowIcon from "@/components/ui/ArrowIcon";
-import type { NewsItem } from "@/lib/data/news";
 
-interface NewsCardProps extends NewsItem {
+interface NewsCardProps {
+  title: string;
+  href: string;
+  src: string;
+  date: string;
+  category: string;
   index?: number;
 }
 

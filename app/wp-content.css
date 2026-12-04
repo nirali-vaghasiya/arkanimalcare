@@ -1,0 +1,47 @@
+/* app/wp-content.css */
+/* minimal WP-content styling — no typography plugin installed, used for product/post HTML */
+.prose {
+  line-height: 1.7;
+}
+.prose p {
+  margin-top: 1em;
+  margin-bottom: 1em;
+}
+.prose p:first-child {
+  margin-top: 0;
+}
+.prose strong {
+  color: var(--color-ink-dark);
+}
+.prose a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.prose ul,
+.prose ol {
+  margin: 1em 0;
+  padding-left: 1.5em;
+}
+.prose ul {
+  list-style: disc;
+}
+.prose ol {
+  list-style: decimal;
+}
+.prose h2,
+.prose h3 {
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+  font-weight: 700;
+}
+.prose blockquote {
+  margin: 1.5em 0;
+  padding: 0.25em 0 0.25em 1.25em;
+  border-left: 4px solid var(--color-primary);
+  font-style: italic;
+  color: var(--color-ink-dark);
+}
+.prose img {
+  border-radius: 1rem;
+  margin: 1.5em 0;
+}

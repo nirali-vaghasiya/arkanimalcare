@@ -26,6 +26,7 @@ export default function ProductCard({ name, text, cta, href, src, index = 0 }: P
           aria-hidden
           className="absolute inset-0 scale-90 rounded-full bg-primary/5 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
         />
+        {src && (
         <Image
           src={src}
           alt={name}
@@ -33,6 +34,7 @@ export default function ProductCard({ name, text, cta, href, src, index = 0 }: P
           sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
           className="relative object-contain p-6 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-2"
         />
+        )}
       </div>
       <div className="flex flex-1 items-end justify-between gap-3 p-5">
         <div>

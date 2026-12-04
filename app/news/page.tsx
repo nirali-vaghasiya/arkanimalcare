@@ -2,9 +2,14 @@
 import ProductsPageHero from "@/components/shop/ProductsPageHero";
 import NewsCard from "@/components/news/NewsCard";
 import TeamCTA from "@/components/layout/TeamCTA";
-import { newsItems } from "@/lib/data/news";
+import { getAllPosts } from "@/lib/queries/posts";
+import { getPostImage, getPostCategory, formatPostDate, decodeWPEntities } from "@/lib/postHelpers";
 
-export default function NewsPage() {
+const WP_URL = process.env.NEXT_PUBLIC_WP_URL as string;
+
+export default async function NewsPage() {
+  const posts = await getAllPosts(); // 1 REST call, all cards
+
   return (
     <main>
       <ProductsPageHero
@@ -18,8 +23,16 @@ export default function NewsPage() {
 
       <section className="mx-auto max-w-[1460px] px-6 py-10 md:py-14">
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {newsItems.map((item, i) => (
-            <NewsCard key={item.href} index={i} {...item} />
+          {posts.map((post, i) => (
+            <NewsCard
+              key={post.slug}
+              index={i}
+              title={decodeWPEntities(post.title.rendered)}
+              href={`/${post.slug}/`}
+              src={getPostImage(post)?.src ?? `${WP_URL}/wp-content/uploads/2017/09/logo150.png`}
+              date={formatPostDate(post.date)}
+              category={getPostCategory(post)}
+            />
           ))}
         </div>
       </section>

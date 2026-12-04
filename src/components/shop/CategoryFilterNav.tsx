@@ -1,16 +1,17 @@
 // src/components/shop/CategoryFilterNav.tsx
 import Link from "next/link";
-import { categoryFilters } from "@/lib/data/products";
+import type { FilterPill } from "@/lib/queries/products";
 
 interface CategoryFilterNavProps {
+  filters: FilterPill[];
   activeHref: string;
 }
 
-// pill nav shown above every product listing — mirrors live site's category switcher
-export default function CategoryFilterNav({ activeHref }: CategoryFilterNavProps) {
+// pill nav shown above every product listing — filters come from live WP categories/brands, not a hardcoded list
+export default function CategoryFilterNav({ filters = [], activeHref }: CategoryFilterNavProps) {
   return (
     <nav aria-label="Browse product ranges" className="flex flex-wrap gap-2.5">
-      {categoryFilters.map((c) => {
+      {filters.map((c) => {
         const active = c.href === activeHref;
         return (
           <Link
