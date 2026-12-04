@@ -44,3 +44,5 @@ next-env.d.ts
 package-lock.json
 
 # Internal working docs (see .clauderules 0.3)
+.clauderules
+PROJECT-CONTEXT.md
