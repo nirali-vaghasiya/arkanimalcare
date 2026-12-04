@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Ark Animal Care — Next.js frontend
 
-## Getting Started
+Next.js front end for the Ark Animal Care website. Content comes from the WordPress site at
+`https://arkanimalcare.getkgkrunch.com` (WPGraphQL for news posts; other pages are built in code to match the live site).
 
-First, run the development server:
+## Stack
+
+- Next.js 16.5 (App Router) — this version has breaking changes, see `AGENTS.md` and `node_modules/next/dist/docs/`
+- React 19, TypeScript
+- Tailwind CSS 4 (design tokens in `app/globals.css`)
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # production build
+npm run start    # run the production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create a `.env` file with the WordPress GraphQL endpoint (see `src/lib/graphql-client.ts` for the variable name).
+Never commit `.env`.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Pages
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Route | Notes |
+| --- | --- |
+| `/` | Home |
+| `/about-us` | About |
+| `/our-products_en`, `/product-category/cattle`, `/brand/bolus-range` | Product listings |
+| `/udder-vital-bolus` | Product page |
+| `/news`, `/[slug]` | News list and single post (WPGraphQL) |
+| `/contact-us` | Details, form (opens an email via `mailto:`), map |
+| `/newsletter-subscription` | Posts to the live Mailchimp list |
+| `/privacy-policy`, `/terms-of-sale`, `/cookie-policy-eu`, `/cookie-policy-uk` | Legal pages with an "On this page" nav |
+| `/christmas-opening-hours` | Image notice (the hours shown are from 2021) |
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+app/                    routes (App Router) and global styles
+src/components/
+  layout/               Header, Footer, TeamCTA, Newsletter
+  ui/                   SectionNav, ShineWord, SocialIcon, ArrowIcon, Skeleton
+  shop/                 product cards, grid, filters, listing hero
+  news/                 news card and post content
+  legal/                cookie services list
+  contact/              contact form
+src/lib/
+  data/                 static product and news data
+  queries/              WPGraphQL queries
+  graphql-client.ts     fetch wrapper (1 week cache)
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Conventions
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Container: `mx-auto max-w-[1460px] px-4 sm:px-6 lg:px-8`; sections use `py-10 md:py-12`.
+- Page banner: `bg-warm` band with breadcrumb, `badge-eyebrow`, and an `h1` whose last word is red with a curved underline.
+- Legal pages: sticky `SectionNav` on the left, numbered sections on the right.
+- `<TeamCTA />` is placed on each page, not in the global layout.
+- Remote images are limited to the hosts in `next.config.mjs`.
 
-## Deploy on Vercel
+## Known gaps
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Product detail pages under `/product/...` are not built yet (only Udder-Vital Bolus).
+- No cookie-consent banner yet, so the cookie pages have no "Manage your consent" button.
+- The contact form has no backend; it opens the visitor's email app.

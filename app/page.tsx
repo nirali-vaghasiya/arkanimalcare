@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import ProductCard from "@/components/shop/ProductCard";
 import TeamCTA from "@/components/layout/TeamCTA";
+import Newsletter from "@/components/layout/Newsletter";
 import ArrowIcon from "@/components/ui/ArrowIcon";
 
 const WP = "https://arkanimalcare.getkgkrunch.com";
@@ -60,7 +61,7 @@ export default function Home() {
           aria-hidden
           className="animate-float-slow pointer-events-none absolute -top-24 -right-24 h-[420px] w-[420px] rounded-full bg-primary/5 md:h-[560px] md:w-[560px]"
         />
-        <div className="relative mx-auto grid max-w-[1460px] gap-10 px-6 py-12 md:grid-cols-2 md:items-center md:py-28">
+        <div className="relative mx-auto grid max-w-[1460px] gap-10 px-4 sm:px-6 lg:px-8 py-10 md:grid-cols-2 md:items-center md:py-28">
           <div>
             <span className="animate-fade-up badge-eyebrow">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
@@ -142,16 +143,16 @@ export default function Home() {
               </div>
             </div>
             <div className="absolute -top-5 -right-5 hidden rounded-full bg-primary px-4 py-2 text-center shadow-lg md:block">
-              <p className="text-base leading-none font-extrabold text-white">35+</p>
-              <p className="text-[10px] leading-none text-white/80">years</p>
+              <p className="text-base leading-none font-extrabold text-white">1987</p>
+              <p className="text-[10px] leading-none text-white/80">est.</p>
             </div>
           </div>
         </div>
       </section>
 
       {/* Trust strip */}
-      <section className="relative z-10 bg-white px-6">
-        <div className="mx-auto -mt-10 max-w-[1460px] md:-mt-14">
+      <section className="relative z-10 bg-white px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[1460px] md:-mt-14">
           <div className="grid overflow-hidden rounded-2xl border border-border bg-white shadow-xl shadow-ink/5 sm:grid-cols-3 sm:divide-x sm:divide-border">
             {trustItems.map((item) => (
               <div key={item.title} className="group flex items-start gap-4 p-6 transition-colors hover:bg-trust md:p-7">
@@ -179,7 +180,7 @@ export default function Home() {
       </section>
 
       {/* Range */}
-      <section className="mx-auto max-w-[1460px] px-6 py-12 md:py-20">
+      <section className="mx-auto max-w-[1460px] px-4 sm:px-6 lg:px-8 py-10 md:py-12">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="badge-eyebrow">
@@ -221,8 +222,8 @@ export default function Home() {
       </section>
 
       {/* Featured */}
-      <section className="bg-white py-12 md:py-20">
-        <div className="mx-auto max-w-[1460px] px-6">
+      <section className="bg-white py-10 md:py-12">
+        <div className="mx-auto max-w-[1460px] px-4 sm:px-6 lg:px-8">
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
               <span className="badge-eyebrow">
@@ -245,8 +246,8 @@ export default function Home() {
       </section>
 
       {/* Stories */}
-      <section className="mx-auto max-w-[1460px] px-6 py-6 md:py-10">
-       <div className="rounded-2xl bg-warm p-6 md:p-10">
+      <section className="mx-auto max-w-[1460px] px-4 sm:px-6 lg:px-8 py-10 md:py-12">
+       <div className="rounded-2xl bg-warm py-8 px-4 md:p-8">
         <span className="badge-eyebrow">
           <span className="h-1.5 w-1.5 rounded-full bg-primary" />
           What farmers say
@@ -255,7 +256,7 @@ export default function Home() {
         <p className="mt-3 max-w-xl text-muted">Hear from farmers using Ark products as part of their everyday animal care.</p>
         <div className="mt-10 grid gap-6 md:grid-cols-2">
           {stories.map((s) => (
-            <blockquote key={s.by} className="rounded-xl bg-white p-8">
+            <blockquote key={s.by} className="rounded-xl bg-white px-4 py-8 sm:p-8">
               <p className="text-xl leading-8">“{s.quote}”</p>
               <footer className="mt-4 text-sm text-muted">{s.by} · on Ark Calf Saver</footer>
             </blockquote>
@@ -268,45 +269,9 @@ export default function Home() {
        </div>
       </section>
 
-      {/* Team / contact — shared section, see src/components/layout/TeamCTA.tsx */}
-      <TeamCTA
-        eyebrow="Talk to the Ark team"
-        heading="A real person when you need advice."
-        text="Questions about a product or where to find it? Talk to Mark, Ann, Kit or Miguel — we're here to help."
-      />
 
-      {/* Newsletter */}
-      <section className="mx-auto my-6 max-w-[1460px] px-6 md:my-10">
-        <div className="relative overflow-hidden rounded-2xl border border-[#e5e2dd] bg-newsletter px-6 py-12 md:px-14">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 opacity-60"
-            style={{
-              backgroundImage: "radial-gradient(var(--color-border) 1px, transparent 1px)",
-              backgroundSize: "18px 18px",
-              maskImage: "radial-gradient(ellipse at center, black 0%, transparent 72%)",
-              WebkitMaskImage: "radial-gradient(ellipse at center, black 0%, transparent 72%)",
-            }}
-          />
-          <div className="animate-float-slow pointer-events-none absolute -top-10 -right-10 hidden h-40 w-40 rounded-full bg-primary/5 md:block" />
-          <div className="relative flex flex-col items-center gap-8 text-center md:flex-row md:justify-between md:text-left">
-            <div className="max-w-md">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-xl text-primary">
-                ✉
-              </span>
-              <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-ink-dark">Keep in touch.</h2>
-              <p className="mt-3 text-muted">
-                Sign up for Ark product news, farm-care tips and updates — straight from the team, no spam.
-              </p>
-            </div>
-            <Link href="/newsletter-subscription/" className={`${btn} shrink-0 bg-primary text-white hover:bg-primary-alt`}>
-              Join our newsletter
-              <ArrowIcon />
-            </Link>
-          </div>
-        </div>
-      </section>
-
+      <TeamCTA />
+      <Newsletter />
     </main>
   );
 }

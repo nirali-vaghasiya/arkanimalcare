@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import SocialIcon, { type SocialPlatform } from "@/components/ui/SocialIcon";
 import ArrowIcon from "@/components/ui/ArrowIcon";
+import ShineWord from "@/components/ui/ShineWord";
 
 // TODO: move to WPGraphQL footer content source once confirmed (.clauderules H6)
 const QUICK_LINKS = [
@@ -19,6 +20,7 @@ const SOCIAL_LINKS: { label: string; platform: SocialPlatform; href: string }[] 
   { label: "Instagram", platform: "instagram", href: "https://www.instagram.com/fortehealthcareltd/" },
   { label: "TikTok", platform: "tiktok", href: "https://www.tiktok.com/@arkanimalcare" },
   { label: "YouTube", platform: "youtube", href: "https://www.youtube.com/@ArkAnimalCareLtd" },
+  { label: "X (Twitter)", platform: "twitter", href: "https://twitter.com/arkanimalcare" },
 ];
 
 export default function Footer() {
@@ -26,7 +28,7 @@ export default function Footer() {
     <footer className="mt-auto bg-dark text-dark-text">
       {/* main columns */}
       <div className="relative">
-        <div className="relative mx-auto grid max-w-[1460px] gap-10 px-4 pt-14 pb-6 sm:px-6 md:grid-cols-12 md:divide-x md:divide-white/10 lg:px-8">
+        <div className="relative mx-auto grid max-w-[1460px] gap-10 px-4 pt-14 pb-6 sm:px-6 lg:px-8 md:grid-cols-12 md:divide-x md:divide-white/10 lg:px-8">
           <div className="md:col-span-4 md:pr-8">
             <div className="inline-flex rounded-lg bg-white p-2">
               <Image
@@ -105,8 +107,10 @@ export default function Footer() {
 
       {/* full-bleed gradient watermark */}
       <div aria-hidden className="relative select-none overflow-hidden border-t border-white/10 pt-6">
-        <p className="-mb-2 text-center text-[10vw] leading-[0.85] font-extrabold whitespace-nowrap text-white/[0.15] uppercase sm:text-[9vw] lg:-mb-4 lg:text-[8vw] [-webkit-mask-image:linear-gradient(to_bottom,white,transparent)] [mask-image:linear-gradient(to_bottom,white,transparent)]">
-          Ark Animal Care
+        <p className="-mb-2 flex justify-center gap-[0.25em] text-[10vw] leading-[0.85] font-extrabold whitespace-nowrap uppercase sm:text-[9vw] lg:-mb-4 lg:text-[8vw] [-webkit-mask-image:linear-gradient(to_bottom,white,transparent)] [mask-image:linear-gradient(to_bottom,white,transparent)]">
+          {["Ark", "Animal", "Care"].map((word) => (
+            <ShineWord key={word}>{word}</ShineWord>
+          ))}
         </p>
 
         <div className="relative mx-auto max-w-[1460px] px-4 pb-5 text-center text-xs text-dark-text/70 sm:px-6 lg:px-8 mt-3 pt-[15px] flex items-center lg:justify-between justify-center lg:flex-nowrap flex-wrap">

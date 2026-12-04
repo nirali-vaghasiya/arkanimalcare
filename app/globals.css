@@ -162,3 +162,20 @@ h4 {
     animation: none;
   }
 }
+
+/* footer watermark shine — follows the mouse (see src/components/ui/ShineWord.tsx) */
+@property --x {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: -40%;
+}
+
+.shine-word {
+  transition: --x 0.08s linear;
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.15) calc(var(--x) - 30%),
+    rgba(255, 255, 255, 0.8) var(--x),
+    rgba(255, 255, 255, 0.15) calc(var(--x) + 30%)
+  );
+}

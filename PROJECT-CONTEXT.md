@@ -203,3 +203,15 @@
 - Colors now match live arkhome CSS: --red #a81010 (hover #850b0b), --ink #242628, --warm #f5f2ec, trust #fafafa, newsletter #faf8f5, body text #535658. Hero white, team block dark ink. Still violates .clauderules (hardcoded content, <img>, no loading.tsx, file size) - rebuild pending user OK.
 - Container max-width set to 1460px (all sections in page.tsx).
 - Fonts: headings (h1-h4) Montserrat, body Plus Jakarta Sans, loaded via next/font in layout.tsx (vars --font-montserrat, --font-jakarta).
+
+## 2026-12-04 — Udder-Vital page: Get In Touch section
+- Added src/components/product/GetInTouch.tsx (red gradient card, Mike Hannon + Clodagh O Sullivan contacts), placed above TeamCTA in app/udder-vital-bolus/page.tsx.
+- Contacts hardcoded (same as live site); can be reused on other bolus pages.
+
+## 2026-12-04 — /flash-bolus-and-nopa-bolus page
+- New app/flash-bolus-and-nopa-bolus/page.tsx + src/components/product/BolusInfo.tsx (reusable product block: image, feeding advice, facts).
+- Content copied from live WP page (hardcoded like other bolus pages), 3 YouTube testimonials via youtube-nocookie, bolus range grid, GetInTouch + TeamCTA.
+
+## 2026-12-04 — All bolus pages unified
+- New: app/calcium-bolus, app/biotin-hoof-bolus (BolusPageShell + BolusInfo + BolusRange + GetInTouch + TeamCTA). Udder-Vital and Flash/Nopa pages now use shared BolusRange.
+- products.ts bolus hrefs now point to local pages (flash/nopa use #flash-bolus / #nopa-bolus anchors).

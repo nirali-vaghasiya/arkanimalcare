@@ -30,6 +30,7 @@ const SOCIAL_LINKS: { label: string; platform: SocialPlatform; href: string }[] 
   { label: "Instagram", platform: "instagram", href: "https://www.instagram.com/fortehealthcareltd/" },
   { label: "TikTok", platform: "tiktok", href: "https://www.tiktok.com/@arkanimalcare" },
   { label: "YouTube", platform: "youtube", href: "https://www.youtube.com/@ArkAnimalCareLtd" },
+  { label: "X (Twitter)", platform: "twitter", href: "https://twitter.com/arkanimalcare" },
 ];
 
 export default function Header() {
@@ -48,7 +49,7 @@ export default function Header() {
     <header className="sticky top-0 z-50 w-full bg-white shadow-[0_1px_0_rgba(0,0,0,0.06)]">
       {/* contact strip — desktop only */}
       <div className="hidden bg-primary lg:block">
-        <div className="mx-auto flex max-w-[1460px] items-center justify-between gap-4 px-6 py-2 text-white">
+        <div className="mx-auto flex max-w-[1460px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-2 text-white">
           <div className="flex items-center gap-6 text-xs font-medium">
             <a href="tel:+35345433203" className="transition-opacity hover:opacity-80">
               +353 45 433203
@@ -75,7 +76,7 @@ export default function Header() {
       </div>
 
       {/* main row — logo, nav, cta */}
-      <div className="mx-auto flex max-w-[1460px] items-center justify-between gap-6 px-4 py-4 lg:px-6">
+      <div className="mx-auto flex max-w-[1460px] items-center justify-between gap-6 px-4 py-4 sm:px-6 lg:px-8">
         <Link href="/" className="shrink-0">
           <Image
             src="https://arkanimalcare.getkgkrunch.com/wp-content/uploads/2017/09/logo150.png"
