@@ -74,6 +74,47 @@
 - NOT changed: `app/our-products_en/page.tsx` (still the static "all 29 products" list — out of scope for this task, only category-wise and brand pages were asked to go dynamic) and the other category pills (sheep/pig/horses/farm hygiene) are still unbuilt (pre-existing blocker).
 - Verified desktop + 320px in the built-in browser on `/product/calf-saver/` (template design), `/product/aminofeed/` (default design), `/product-category/cattle/` and `/brand/bolus-range/` (both dynamic) — no console errors, no layout shift at 320px.
 - User to-do: none — read-only check of the live admin screen only, no WP changes made.
+### 2026-12-04 (update 38) — Stockist page checked on mobile (375px)
+- No horizontal overflow, search/form/hint stack fine, map 327x360 with all pins, search + pin popup + notice + TeamCTA OK. Layout breakpoint changed from `lg` (1024) to `min-[900px]` to match the WP plugin's two-column switch (list scroll cap, map stretch, grid).
+- Known (same as WP): on mobile the pre-search list is NOT height-capped, so 63 cards (~9700px) push the map/notice far down. Left as WP does; offered a mobile cap to the user.
+
+### 2026-12-04 (update 37) — Map z-index fix + Tailwind-only styling for the stockist map
+- Map no longer climbs over the sticky header: map wrapper is `relative isolate z-0` (own stacking context, header is z-50). Map height follows the left column, min 650px on desktop so zoom matches WP (zoom 7); `ResizeObserver` refits on size change.
+- Per user: no custom CSS for design, Tailwind only. Removed the `.stockist-pin` block from `app/globals.css`; pins use Tailwind classes (selected pin toggles `bg-ink-dark scale-[1.2]` via JS), tile soft/grey look uses Tailwind filter utilities on `.leaflet-tile-pane` (no inline style/CSS var). Only `leaflet/dist/leaflet.css` (library CSS) is imported. Older custom classes (`.btn-shine`, `.badge-eyebrow`) from earlier updates are untouched.
+- Verified: header on top while scrolled, 63 pins, card click -> dark pin + popup, tile filter applied.
+
+### 2026-12-04 (update 36) — Stockist locator now behaves exactly like the WP plugin
+- Matched WP behavior: pre-search list shows ALL stockists (per WP `pre_search` mode: all/featured/none) with numbered cards + numbered map pins, label "All N stockists across Ireland — …"; card click selects + pans + opens popup, pin click selects + scrolls card into view; selected card/pin highlighted; scrollable list (max 400px on desktop); search input with icon button + "Use my location" + permission hint; same status/error texts (`src/lib/stockistMessages.ts`), geolocation grace/error handling, `?kg_q=` deep link, UK block ("Visiting from the UK?", timezone guess, shown for UK postcode search + map message), "Please note" notice under map, map empty/none/UK overlay messages, scrollWheelZoom off, request `limit` = WP results count.
+- Code: hook `src/hooks/useStockistLocator.ts`; components in `src/components/stockist/` (Locator, SearchForm, Results, Card, Map, UkBlock, Notice). Pin CSS in `app/globals.css` (`.stockist-pin`).
+- WP side (local copy `...\plugins\ark-headless`): `includes/rest-stockist.php` rewritten — settings endpoint now also returns `preSearch` + `uk{message,phone,phoneHref,email,ready}` (no more `showFeatured`), and NEW endpoint `GET /ark-headless/v1/stockists` (full pre-search list; uses `Kg_Stockist_Repository`). Live copy must be re-uploaded — until then the page's pre-search list is empty / settings lack `uk`.
+- Verified with temp mock page + live search API (card/pin select, Tullamore search with distances, UK postcode, empty-query error); temp page deleted. NOT verified against the real `/stockists` endpoint (not live yet).
+
+### 2026-12-04 (update 35) — Stockist data changes only via manual cache-clear URL (user decision)
+- Rule from user: WP stockist/settings edits must NOT reach the site automatically; they appear only after the user opens the Next.js clear-cache URL.
+- Next: settings AND search results (`getNearestCached`, keyed by normalized query, lat/lng rounded to 3dp) are `use cache` + tag `stockists` + `cacheLife("max")`; failures (5xx/network) are not cached. `/api/revalidate` is now GET: `/api/revalidate?secret=<REVALIDATE_SECRET>&tag=stockists`, uses `revalidateTag(tag, {expire: 0})` so the next visit is fresh.
+- WP plugin `ark-headless` (local copy): `revalidate.php` and its settings fields removed (no auto-ping). Live copy still has the old ping, but it does nothing while Revalidate URL/secret are blank in WP settings — leave them blank or re-upload.
+- Verified: search 1.6s -> 0.01s on repeat (cached). NOT verified: the clear URL success path — dev server must be restarted to load `REVALIDATE_SECRET` from `.env` (returned 401 before restart).
+
+### 2026-12-04 (update 34) — Stockist page + banner verified against live WP
+- `ark-headless` plugin is live; `stockist-settings` returns JSON. Real page `/find-your-nearest-stockist` verified: featured sample, Tullamore search (live distances), map, banner on other pages, banner hidden on the locator page.
+- Fixes: `getStockistSettings` no longer caches a failed fetch (inner `use cache` fn throws, outer wrapper returns null); banner wrapped in `<Suspense>` in `app/layout.tsx` (`usePathname` needs it with cacheComponents); banner got a separate `fixed` wrapper because `.btn-shine` forces `position: relative`; hero text on the page is static (WP intro text already shows inside the locator, was duplicated).
+- Still to do by user: set origins/revalidate URL/secret in WP Settings > ARK Headless + `REVALIDATE_SECRET` in `.env.local`, then test a stockist edit -> cache refresh. `content` revalidate tag still unused.
+
+### 2026-12-04 (update 33) — New rule 0.5: backend code never inside the Next project
+- Added `.clauderules` 0.5. The `ark-headless` WP plugin was moved out of this repo (`wp-plugin/` deleted, its `.gitignore` line removed) to `F:\Wamp64\www\arkanimalcare0412\wp-content\plugins\ark-headless\` (local WP, not activated). Live WP still needs it uploaded/activated by the user (see update 31/32 to-dos).
+
+### 2026-12-04 (update 32) — Stockist locator + floating banner built in Next.js
+- New route `app/find-your-nearest-stockist/` (page + loading), components in `src/components/stockist/` (Locator, SearchForm, Results, Card, Map [Leaflet, client-only], FloatingStockistBanner), `src/types/stockist.ts`, `src/lib/stockists.ts`. Added deps `leaflet`, `@types/leaflet`.
+- Search is proxied: browser -> `/api/stockists/nearest` -> WP `kg-stockist/v1/nearest` (no CORS needed, WP URL stays server-side). All search logic stays in WP.
+- Settings/banner text come from WP `ark-headless/v1/stockist-settings` (cached with `use cache` + tag `stockists`, 1h safety net). Banner is in `app/layout.tsx`; hides on locator page + cart/checkout.
+- `app/api/revalidate/route.ts`: POST with header `x-revalidate-secret`, body `{tag: "stockists"|"content"}`. NOTE: only the `stockists` tag is attached to cached data so far; `content` is accepted but the GraphQL client has no tag yet.
+- Verified: search UI + map + results work (tested with a temp page + mock settings, since deleted); proxy route works; revalidate route returns 401 without secret. NOT verified end-to-end: live WP still returns 404 for `ark-headless` endpoint, so the real page shows "unavailable" until the plugin is uploaded.
+- User to-do: upload/activate `wp-plugin/ark-headless` on WP, set origins/revalidate URL/secret there; add `REVALIDATE_SECRET=<same value>` to `.env.local` and restart dev server; set the page ID/URL consistent (WP locator page slug is `find-your-nearest-stockist`).
+
+### 2026-12-04 (update 31) — Stockist plugins audited + `ark-headless` WP helper plugin written
+- Audit: `kg-stockist-locator` (custom, CPT `kg_stockist`, 97 stockists, page 1690, REST `kg-stockist/v1/nearest`, settings option `kg_sl_settings`) is the new locator; `store-locator-le` (SLP, 218 rows, page 56 `[SLPLUS]`) is the legacy one.
+- New `wp-plugin/ark-headless/` (gitignored, upload to WP backend `wp-content/plugins/`): CORS for allowed origins, public `GET /wp-json/ark-headless/v1/stockist-settings` (no secrets), revalidate ping to Next.js on stockist/content save. Settings: Settings > ARK Headless.
+- To-do (user): zip + upload + activate on https://arkanimalcare.getkgkrunch.com, fill origins/revalidate URL/secret. Next.js side (stockist page, banner, `/api/revalidate`) NOT built yet — waiting for go-ahead.
 
 ### 2026-12-04 (update 30) — Dynamic single news/post page via WPGraphQL (first real GraphQL wiring)
 - Added `src/lib/graphql-client.ts` (`fetchGraphQL` wrapper, `next: { revalidate: 604800 }` — 1 week cache, per user ask) and `src/lib/queries/posts.ts` (`getPostBySlug` — one `postBy`/`post(idType: URI)` call, only title/date/content/featuredImage/categories, per H4.1).
