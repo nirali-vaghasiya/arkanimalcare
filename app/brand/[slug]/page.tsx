@@ -1,25 +1,31 @@
-// app/brand/bolus-range/page.tsx
+// app/brand/[slug]/page.tsx
+import { notFound } from "next/navigation";
 import ProductsPageHero from "@/components/shop/ProductsPageHero";
 import CategoryFilterNav from "@/components/shop/CategoryFilterNav";
-import ProductsGrid from "@/components/shop/ProductsGrid";
+import DynamicProductsGrid from "@/components/shop/DynamicProductsGrid";
 import TeamCTA from "@/components/layout/TeamCTA";
-import { bolusProducts } from "@/lib/data/products";
+import { getProductsByBrand, getFilterPills } from "@/lib/queries/products";
 
-export default function BolusRangePage() {
+export default async function ProductBrandPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const [brand, filters] = await Promise.all([getProductsByBrand(slug), getFilterPills()]);
+
+  if (!brand) notFound();
+
   return (
     <main>
       <ProductsPageHero
-        breadcrumbLabel="Explore the range"
+        breadcrumbLabel={brand.name}
         eyebrow="Explore the range"
-        heading="Bolus"
-        highlight="Range"
+        heading=""
+        highlight={brand.name}
         text="Find practical products for the animals you care for."
       />
 
       <section className="mx-auto max-w-[1460px] px-6 py-10 md:py-14">
-        <CategoryFilterNav activeHref="/brand/bolus-range/" />
+        <CategoryFilterNav filters={filters} activeHref={`/brand/${brand.slug}/`} />
         <div className="mt-8 md:mt-10">
-          <ProductsGrid products={bolusProducts} />
+          <DynamicProductsGrid products={brand.products} />
         </div>
       </section>
 
