@@ -3,10 +3,10 @@ import ProductsPageHero from "@/components/shop/ProductsPageHero";
 import CategoryFilterNav from "@/components/shop/CategoryFilterNav";
 import DynamicProductsGrid from "@/components/shop/DynamicProductsGrid";
 import TeamCTA from "@/components/layout/TeamCTA";
-import { getAllProducts, getFilterPills } from "@/lib/queries/products";
+import { getAllProductsPage } from "@/lib/queries/products";
 
 export default async function OurProductsPage() {
-  const [products, filters] = await Promise.all([getAllProducts(), getFilterPills()]);
+  const { products, filters } = await getAllProductsPage();
 
   return (
     <main>

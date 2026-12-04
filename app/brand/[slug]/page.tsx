@@ -4,11 +4,11 @@ import ProductsPageHero from "@/components/shop/ProductsPageHero";
 import CategoryFilterNav from "@/components/shop/CategoryFilterNav";
 import DynamicProductsGrid from "@/components/shop/DynamicProductsGrid";
 import TeamCTA from "@/components/layout/TeamCTA";
-import { getProductsByBrand, getFilterPills } from "@/lib/queries/products";
+import { getBrandPage } from "@/lib/queries/products";
 
 export default async function ProductBrandPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [brand, filters] = await Promise.all([getProductsByBrand(slug), getFilterPills()]);
+  const { group: brand, filters } = await getBrandPage(slug);
 
   if (!brand) notFound();
 

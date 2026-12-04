@@ -7,7 +7,7 @@
 - Stack: Next.js 16, React 19, TypeScript, Tailwind CSS 4
 - Backend: WordPress at https://arkanimalcare.getkgkrunch.com (dev/staging backend — production domain not yet confirmed)
 - API: WPGraphQL at https://arkanimalcare.getkgkrunch.com/graphql (confirmed present via .env). WooCommerce/WooGraphQL presence NOT yet confirmed on the backend — needs checking before building any shop/product page.
-- Project is a fresh create-next-app scaffold — no custom pages/components built yet (only default app/page.tsx, app/layout.tsx).
+- Project is well past the scaffold: home, listing/category/brand/product/news pages, header/footer, static pages and two stockist locators exist (see Log, newest first). NOTE: update numbers 31–38 appear twice in the Log (product/news work and stockist work were logged in separate sessions); the stockist ones sit lower in the file, around "update 31 — Stockist plugins audited".
 - Rules file: .clauderules (adapted from the ARK Equine project's rules on 2026-12-04).
 
 ## Open questions / blockers (see .clauderules F2)
@@ -17,7 +17,53 @@
 - [ ] Confirm production WordPress domain (currently only arkanimalcare.getkgkrunch.com dev/staging backend is known)
 - [ ] Design tokens (colors, fonts, spacing) not yet measured from the live site
 
+## Stockist locators — current state (summary, 2026-12-04)
+
+- Two WP plugins exist: `kg-stockist-locator` (new, CPT `kg_stockist`, 97 stockists, WP page 1690) and `store-locator-le` / SLP (old, 218 rows, WP pages 56 `/stockists/` + 617 `/distributeurs/`). Neither plugin was modified.
+- Next routes: `/find-your-nearest-stockist` (KG; all stockists numbered on load, search, UK block, notice, `?kg_q=` deep link) and `/stockists` (SLP; instructions on load, radius select, up to 25 results, local contacts from the WP page). Floating banner (dark card, WP-settings driven, dismissable) is in `app/layout.tsx`.
+- Rule: stockist data changes in WP do NOT reach the site automatically. Everything is `use cache` (weekly) + tags `all`/`stockists`; clear via `/api/revalidate?secret=<REVALIDATE_SECRET>&tag=stockists` or `tag=all`. Secret is in `.env` (restart dev server after changing it; set the same in Vercel).
+- Backend helper plugin lives OUTSIDE this repo (rule 0.5): `F:\Wamp64\www\arkanimalcare0412\wp-content\plugins\ark-headless\` (files: `ark-headless.php`, `includes/settings.php` [CORS origins only], `cors.php`, `rest-stockist.php` [`/ark-headless/v1/stockist-settings`, `/stockists`], `rest-slp.php` [`/slp-settings`, `/page?slug=`, `/slp-geocode?q=&region=` (Google via SLP's own class, cached 30 days)]). `revalidate.php` was removed (no auto-ping). Any plugin edit must be reported to the user (rule 0.5).
+- STATUS: both locators DONE. `ark-headless` (incl. `slp-geocode`) is uploaded live; `/stockists` page layout (form, full-width Leaflet map, SLP credit, message, 2-col cards, plain contacts) and results match the WP page (user confirmed). SLP is used only by WP page 56 (+ French 617); `staldren` post just links to it; main nav button uses the KG locator.
+- Remaining user to-dos: (1) restart dev server so `REVALIDATE_SECRET` loads (clear URL returned 401 before), then open the clear-cache URL once; (2) decide redirects for old WP URLs (`/stockists/`, `/distributeurs/`) + French `/distributeurs/` (not built); (3) set `REVALIDATE_SECRET` in Vercel at deploy and open the clear URL once after; (4) `git add` the new untracked files (app/stockists, app/api/slp, src/components/slp, useSlpLocator, slp lib/types).
+- Not verified: the clear-cache URL success path; mobile layout of the new `/stockists` map-on-top layout.
+
 ## Log
+
+### 2026-12-04 (update 46) — Site-wide cache rework (all WP data from cache, 1 cached call per page)
+- Every WP read is now a `"use cache"` function; WordPress is hit only on a cache miss. `fetchWPRest(path)` in `src/lib/wpRest.ts` is a plain fetch (no revalidate arg). Profiles in `next.config.mjs`: `hours` = 1h (products, categories, brands), `weeks` = 7d (news, stockists, SLP, geocode). Failed fetches throw so they are never cached.
+- 1 cached call per page: `getAllProductsPage`, `getCategoryPage(slug)`, `getBrandPage(slug)`, `getProductPage(slug)` (product + related) in `queries/products.ts`; `getAllPosts`, `getPostPage(slug)` (post + "more news") in `queries/posts.ts`. Old multi-call helpers removed. Layout still calls `getStockistSettings` (cached, weekly).
+- Tags (`src/lib/cacheTags.ts`): every entry has `all` + family (`products`/`news`/`stockists`) + page tag (`product:<slug>`, `category:<slug>`, `brand:<slug>`, `post:<slug>`, `page:news`, `page:our-products`).
+- Clear URL: `/api/revalidate?secret=<REVALIDATE_SECRET>&tag=all` (everything) or `tag=products`, `tag=product:calf-saver,post:xyz` (comma list), optional `&path=/product/calf-saver`. Unknown tags give 400.
+- User to-do: RESTART the dev server (next.config changed; cacheLife profiles load only on start), set `REVALIDATE_SECRET` on Vercel. Not verified at runtime (dev server was already running on :3000, not restarted by me); only `tsc --noEmit` is clean. Home page + static pages have no WP fetch, so nothing to cache there.
+- Cart is not built yet; when it is, it must stay uncached (no-store / client side).
+
+### 2026-12-04 (update 45) — `/stockists` page built on the Store Locator Plus (SLP) plugin
+- Audit result: SLP is still live only on WP page 56 `/stockists/` (+ French 617 via "Menu fr", + blog `staldren` links to it); main nav button uses the KG locator.
+- Next: new route `app/stockists/` (page + loading) = hero ("Find Ark near you.") -> SLP locator -> WP page content (local contacts, `[SLPLUS]` stripped) -> TeamCTA. Components in `src/components/slp/`, hook `useSlpLocator`, `src/lib/slp.ts`, `src/types/slp.ts`; reuses `StockistMap` (now generic `MapPoint`, optional center/zoom/heightClass).
+- Data flow: browser -> `/api/slp/search?q=&radius=` -> server geocodes (free OSM Nominatim; SLP's own geocoder needs a Google key we don't copy) -> the plugin's own `admin-ajax.php?action=csl_ajax_search` (public, no nonce needed) -> up to SLP "max results" (25). Same behaviour as SLP settings: nothing on load + instructions text, radius list `10,25,50,100,(200),500`, labels/messages from SLP options, map center/zoom from SLP.
+- Everything is `use cache` + tag `stockists` (same clear URL `/api/revalidate?secret=...&tag=stockists`).
+- WP side (local `ark-headless`): NEW `includes/rest-slp.php` -> `GET /ark-headless/v1/slp-settings` (whitelisted SLP options only, no Google keys) and `GET /ark-headless/v1/page?slug=` (published page, shortcodes stripped); `ark-headless.php` requires it. Live copy must be re-uploaded or the page shows "unavailable".
+- Verified with a temp mock page (deleted) against live SLP data: search, radius, no-results, bad-address, card/pin select, mobile 414px. NOT verified: the real `/stockists` page (needs the plugin upload).
+- Still open: French `/distributeurs/`, redirect of old WP URLs, and the SLP-based page uses OSM tiles via Leaflet (SLP's own Google map is broken on live: "Maps turned off").
+
+### 2026-12-04 (update 44) — Mobile side spacing on stockist list
+- `StockistResults.tsx`: list padding `p-2` is now desktop-only (`min-[900px]:p-2`, needed only for the scroll box). On mobile cards sit 24px from the edges, same as form/map/notice (was 32px for cards). Verified at 414px: form, cards, map all 24px left/right. Page section is still `px-6`; going tighter (e.g. 16px) would also need the shared hero changed.
+
+### 2026-12-04 (update 43) — Map spilled across the page after desktop -> mobile resize (fixed)
+- Cause: the Leaflet box used `min-[900px]:absolute`. Leaflet reads `position` once at init; loaded at desktop width it saw `absolute` and never set `relative`. Resizing to mobile removed the class, the box became `position: static`, so `overflow-hidden` no longer clipped Leaflet's absolute panes (tiles/pins bled across the whole page, doc scrollWidth blew up).
+- Fix (`StockistMap.tsx`): box is always `absolute inset-0`; wrapper owns the size (`h-[360px]`, desktop `min-h-[650px] flex-1`). No more breakpoint-dependent positioning. Verified: load at desktop, resize to 414px without reload -> map 366x360 inside its container, no horizontal overflow.
+
+### 2026-12-04 (update 42) — Banner close button moved inside the card
+- The corner-floating "×" looked detached on dark sections. Now the card is one dark container: link on the left, a full-height 40px close column on the right separated by a `border-l border-white/10` (muted ×, hover tint). Card width 28rem so the subtext isn't truncated.
+
+### 2026-12-04 (update 41) — Stockist banner: dark card (user disliked the white one)
+- `FloatingStockistBanner.tsx` now a dark card (`bg-ink-dark/95`, white text, ring + shadow, max 26rem): accent rounded-square pin icon, title + subtext, round accent arrow button on the right (accent = WP banner bg/color), small white close "×" at the corner. Still WP-settings driven, Tailwind only.
+
+### 2026-12-04 (update 40) — Stockist banner redesigned again as a card (user wanted a completely different, professional look)
+- `FloatingStockistBanner.tsx` is now a compact white card (max 22rem): left accent bar + rounded-square pin icon in the WP banner colour, bold title, subtext (hidden on mobile), "Find a stockist →" link in the accent colour, small dark close "×" on the card's top-right corner. Whole card is the link. Still WP-settings driven, dismiss via sessionStorage, slide-up entrance, Tailwind only. Verified desktop + 375px.
+
+### 2026-12-04 (update 39) — Floating stockist banner redesigned (differs from WP on purpose)
+- `FloatingStockistBanner.tsx`: pill with a pulsing pin badge, two-line text, white arrow chip, close "×" (remembered per visit via sessionStorage `ark-stockist-banner-dismissed`), slide-up entrance after 600ms, `motion-reduce` respected. Colours/text/position/exclude-IDs still come from WP settings. Mobile: subtext hidden, compact. Tailwind only (dropped `.btn-shine`). "Use my location" + search buttons got `cursor-pointer`.
 
 ### 2026-12-04 (update 34) — News moved from WPGraphQL to REST (wp/v2/posts) + single post page redesigned, all GraphQL now gone
 - Conversation was rewound by the user mid-session; files on disk kept whatever had already landed (news listing `/news/` was already WPGraphQL-driven from an earlier pass — see the now-superseded update 30 entry below). Verified actual file state with `git status`/reads rather than trusting prior turn summaries, per the rewind note.
@@ -312,3 +358,12 @@
 ## 2026-12-04 — All bolus pages unified
 - New: app/calcium-bolus, app/biotin-hoof-bolus (BolusPageShell + BolusInfo + BolusRange + GetInTouch + TeamCTA). Udder-Vital and Flash/Nopa pages now use shared BolusRange.
 - products.ts bolus hrefs now point to local pages (flash/nopa use #flash-bolus / #nopa-bolus anchors).
+
+### 2026-12-04 (update 46) — `/stockists` matched to the WP page
+- Verified against the live `ark-headless` endpoints (settings + page both 200). WP page has no map (SLP Google maps off), so the (map removal was reverted in update 47: map is back, full width). Local contacts are now plain single-column text (warm box + 2 columns removed). `slp.ts` decodes HTML entities in names/addresses (`&amp;` bug). Clear cache once (`/api/revalidate?...&tag=stockists`) to drop old cached results. KG locator page still has its map.
+
+### 2026-12-04 (update 47) — `/stockists` origin point matched to WP (Google geocoder)
+- Live WP page shows the map again (Google works on the live domain); `/stockists` has map (Leaflet) full width again, then SLP credit, message, results, contacts. Results differed because WP geocodes with Google and Next used OSM (e.g. "Ireland" -> different centre).
+- Plugin (local `ark-headless`, file `includes/rest-slp.php`): NEW `GET /ark-headless/v1/slp-geocode?q=&region=` uses SLP's own `SLP_Google` + its server key, cached 30 days per query. `src/lib/slp.ts` calls it first, falls back to OSM if 404/failed. NOT verified against live (needs re-upload; local WP URL not reachable from here). Needs a working Google server key in SLP settings.
+- User to-do: re-upload `rest-slp.php` to live, test `.../wp-json/ark-headless/v1/slp-geocode?q=Ireland`, then clear cache (`/api/revalidate?...&tag=stockists`).
+- 2026-12-04: user confirmed `/stockists` results now match the WP page after live `slp-geocode` upload + cache clear. Both locators (KG `/find-your-nearest-stockist`, SLP `/stockists`) considered done. Left: French `/distributeurs/`, redirects of old WP URLs, `REVALIDATE_SECRET` in Vercel.

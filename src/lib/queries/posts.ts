@@ -1,23 +1,27 @@
 // src/lib/queries/posts.ts
+import { cacheLife, cacheTag } from "next/cache";
 import { fetchWPRest } from "@/lib/wpRest";
+import { newsTags } from "@/lib/cacheTags";
 import type { WPPost } from "@/types/post";
 
-const DAY = 86400; // 1 day cache, per project ask
 const EMBED = "_embed=wp:featuredmedia,wp:term";
 
-// one REST call — the whole /news grid, featured image + category embedded so no per-card fetch
-export async function getAllPosts(perPage = 24): Promise<WPPost[]> {
-  return fetchWPRest<WPPost[]>(`/wp/v2/posts?per_page=${perPage}&${EMBED}`, DAY);
+// News grid: one cached call, featured image + category embedded, weekly refresh
+export async function getAllPosts(): Promise<WPPost[]> {
+  "use cache";
+  cacheTag(...newsTags("page:news"));
+  cacheLife("weeks");
+
+  return fetchWPRest<WPPost[]>(`/wp/v2/posts?per_page=24&${EMBED}`);
 }
 
-// one REST call — single post by slug, for the dynamic /[slug] detail page
-export async function getPostBySlug(slug: string): Promise<WPPost | null> {
-  const posts = await fetchWPRest<WPPost[]>(`/wp/v2/posts?slug=${slug}&${EMBED}`, DAY);
-  return posts[0] ?? null;
-}
+// Post page: one cached call returns the post and the "more from Ark" strip together
+export async function getPostPage(slug: string, limit = 3) {
+  "use cache";
+  cacheTag(...newsTags(`post:${slug}`));
+  cacheLife("weeks");
 
-// one REST call — a few other posts for the "more from Ark" strip, current post filtered out by the caller
-export async function getOtherPosts(excludeSlug: string, limit = 3): Promise<WPPost[]> {
-  const posts = await fetchWPRest<WPPost[]>(`/wp/v2/posts?per_page=${limit + 1}&${EMBED}`, DAY);
-  return posts.filter((p) => p.slug !== excludeSlug).slice(0, limit);
+  const posts = await fetchWPRest<WPPost[]>(`/wp/v2/posts?per_page=24&${EMBED}`);
+  const post = posts.find((p) => p.slug === slug) ?? null;
+  return { post, others: posts.filter((p) => p.slug !== slug).slice(0, limit) };
 }

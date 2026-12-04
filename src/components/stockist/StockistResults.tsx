@@ -26,7 +26,7 @@ export default function StockistResults({ results, selected, onSelect, scrollabl
     <div
       ref={listRef}
       aria-live="polite"
-      className={`grid gap-3 ${scrollable ? "p-2 min-[900px]:max-h-[400px] min-[900px]:overflow-y-auto min-[900px]:overscroll-contain" : ""}`}
+      className={`grid gap-3 ${scrollable ? "min-[900px]:p-2 min-[900px]:max-h-[400px] min-[900px]:overflow-y-auto min-[900px]:overscroll-contain" : ""}`}
     >
       {results.map((s, i) => (
         <StockistCard

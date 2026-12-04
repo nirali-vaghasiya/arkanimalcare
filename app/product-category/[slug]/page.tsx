@@ -4,11 +4,11 @@ import ProductsPageHero from "@/components/shop/ProductsPageHero";
 import CategoryFilterNav from "@/components/shop/CategoryFilterNav";
 import DynamicProductsGrid from "@/components/shop/DynamicProductsGrid";
 import TeamCTA from "@/components/layout/TeamCTA";
-import { getProductsByCategory, getFilterPills } from "@/lib/queries/products";
+import { getCategoryPage } from "@/lib/queries/products";
 
 export default async function ProductCategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [category, filters] = await Promise.all([getProductsByCategory(slug), getFilterPills()]);
+  const { group: category, filters } = await getCategoryPage(slug);
 
   if (!category) notFound();
 
