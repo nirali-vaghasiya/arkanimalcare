@@ -1,0 +1,647 @@
+# ARK Animal Care — Project Rules
+# Next.js 16 + TypeScript + Tailwind + WordPress (WPGraphQL) Headless
+# Backend: WordPress at https://arkanimalcare.getkgkrunch.com (this is the ONLY backend — no local WP for this project)
+# WPGraphQL IS installed on this backend (NEXT_PUBLIC_WP_GRAPHQL_URL is set in .env) — default to GraphQL, not REST.
+
+# ═════════════════════════════════════════════
+# SECTION 0: HARD RULES — read first, no exceptions
+# ═════════════════════════════════════════════
+
+## 0.1 NEVER place a real order / complete a real payment
+
+  The user places every real order / test payment themselves, by hand. Never
+  complete one on the live checkout (or any hosted payment page it redirects
+  to, e.g. Stripe/PayPal).
+
+  NOT ALLOWED:
+  - Clicking "Place Order" / "Pay" on checkout
+  - Submitting card numbers (even test cards) anywhere on checkout
+  - Any step whose next click would create a real order or charge
+
+  ALLOWED (needed to build and debug):
+  - Reading product, cart, and checkout pages to verify data (price, stock, totals)
+  - Calling GraphQL / REST read queries
+  - Adding items to a cart to inspect the response, as long as checkout is never submitted
+
+  If a check cannot be done without ordering, stop and hand it to the user with
+  the exact steps instead of doing it.
+
+## 0.2 Claude NEVER touches git — no commit, no push, no branch, nothing
+
+  The user does ALL git operations manually: staging, committing, branching,
+  pushing. Claude must never run `git add`, `git commit`, `git push`, or any
+  other git command that changes repo state, even if asked to "save progress."
+  If git history needs to change, tell the user what to run — do not run it.
+
+## 0.3 Internal / instruction files NEVER go to git
+
+  The client does not need our working docs. Anything created that is an
+  instruction, guide, report, context note, or backend hand-off (PDF, DOC/DOCX,
+  MD, HTML export, ZIP, plugin zips, etc.) is for us only.
+
+  RULE: the moment such a file is created, add it to .gitignore in the SAME step
+  (exact filename, under "Internal working docs"). Since Claude never commits
+  (see 0.2), this just means: never leave it in a place the user's own `git add`
+  could accidentally pick up — gitignore it immediately.
+
+  Examples: *-CONTEXT.md, *-BACKEND.md, *-REPORT.*, testing-instructions.pdf,
+  roadmap exports, local backup zips, this `clauderules` file itself.
+  Real source code (app/, public/) is the only thing meant to be committed.
+
+## 0.4 Context file — every prompt, no exceptions
+
+  Before doing any work for a prompt: READ the project's context/overview file
+  first (see Section K) so work continues from where it left off.
+  After finishing a prompt: WRITE/UPDATE that same context file with an
+  overview of what was just done, so the next prompt can pick up correctly.
+  Never skip either half, even for a small change.
+
+# ─────────────────────────────────────────────
+# SECTION G: DESIGN SYSTEM — PIXEL PERFECT (extract live from the real site)
+# Rule: match the live site exactly. No guessing, no approximation.
+# ─────────────────────────────────────────────
+
+## G0. There are no pre-measured tokens yet — go get them
+
+  arkanimalcare's values below are NOT yet measured. Before building any component:
+
+  1. Open the real pages at https://arkanimalcare.getkgkrunch.com with devtools and
+     read the actual computed styles — colors, fonts, spacing, radius, button
+     styles — element by element.
+  2. Cross-check against the site's own WordPress theme source so values aren't
+     invented (theme CSS/JS files, template files with inline design tokens,
+     Theme Options in wp-admin for the base palette). Confirm the exact theme
+     folder name on the backend before assuming a path.
+  3. Once measured, write the exact values into `app/globals.css` as :root CSS
+     variables (same pattern as below) and extend the Tailwind config to
+     reference them.
+  4. NEVER hardcode a hex code directly in a component — always use the token name.
+  5. Fill in G1–G12 below with real measured numbers as pages are built. Do not
+     guess a value "close enough" — re-measure.
+
+## G1. Color Tokens — fill in after measuring (template below)
+
+  /* Brand — TODO: measure from live site */
+  --color-primary:        /* TBD — main brand color, header/CTA accents */
+  --color-primary-alt:    /* TBD — hover state variant */
+
+  /* Text */
+  --color-ink:             /* TBD — primary body text */
+  --color-ink-dark:        /* TBD — headings */
+  --color-muted:           /* TBD — secondary/helper text */
+
+  /* Surfaces */
+  --color-white:   #FFFFFF
+  --color-bg-alt:          /* TBD — subtle section background */
+  --color-border:          /* TBD — dividers, borders */
+  --color-dark:            /* TBD — dark section backgrounds, if used */
+
+  RULE: Define all of these in app/globals.css as :root CSS variables.
+        In Tailwind config, extend colors to reference these vars.
+        Never use a hex code directly in a component — always use the token name.
+
+## G2. Typography — Fonts (confirm exact family/weights from live site CSS)
+
+  Do not assume a font family — measure it from the live theme CSS before
+  locking anything in.
+
+  LOADING: use next/font (next/font/google or next/font/local for any
+  non-Google font) — NOT a <link> tag or @import.
+
+  app/layout.tsx — load fonts via next/font, assign as CSS variables.
+
+## G3. Type Scale — measure exact px/line-height/letter-spacing per heading level
+  from the live rendered pages before writing CSS. Do not approximate.
+
+## G4. Border Radius, G5. Buttons, G6. Spacing, G7. Header/Nav, G8. Product Card,
+  G9. Section backgrounds — same rule as G1/G3: measure from the live site,
+  record exact values here as each section is built, never approximate.
+
+## G10. Responsive Breakpoints (Tailwind — standard, no need to re-measure)
+
+  sm:   640px   → small phones
+  md:   768px   → tablets
+  lg:   1024px  → desktop
+  xl:   1280px  → wide desktop
+  2xl:  1536px  → ultra wide (rarely needed)
+
+  Mobile-first: write base styles for mobile, override at md: and lg:
+
+# ─────────────────────────────────────────────
+# SECTION H: ENVIRONMENTS & API SETUP
+# ─────────────────────────────────────────────
+
+## H1. Environment URLs
+
+  BACKEND (single source for all environments — dev, preview, prod all point here
+  until a production WordPress URL is confirmed and swapped in):
+    WordPress backend:   https://arkanimalcare.getkgkrunch.com
+    WPGraphQL endpoint:  https://arkanimalcare.getkgkrunch.com/graphql
+    WP REST base:        https://arkanimalcare.getkgkrunch.com/wp-json/wp/v2  (fallback only)
+
+  FRONTEND:
+    Next.js dev:         http://localhost:3000
+    Next.js live:        Vercel (set up separately — see DEPLOY.md once created)
+
+  NOTE: WPGraphQL IS installed and reachable on this backend (confirmed by the
+  NEXT_PUBLIC_WP_GRAPHQL_URL value already in .env). Default to GraphQL for all
+  content/product reads. Only fall back to WP REST / WooCommerce REST for
+  something GraphQL genuinely cannot do (confirm that before writing REST code).
+
+## H2. Environment Variables — .env.local (never commit this file)
+
+  # ── Backend URLs ──────────────────────────────────
+  NEXT_PUBLIC_WP_URL=https://arkanimalcare.getkgkrunch.com
+  NEXT_PUBLIC_WP_GRAPHQL_URL=https://arkanimalcare.getkgkrunch.com/graphql
+
+  # ── WooCommerce REST API keys (only if/when a REST fallback is needed) ──
+  # Generate in: WP Admin → WooCommerce → Settings → Advanced → REST API
+  # Permission: Read only (shop pages don't need write)
+  WC_CONSUMER_KEY=ck_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  WC_CONSUMER_SECRET=cs_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+  # ── Site config ───────────────────────────────────
+  NEXT_PUBLIC_SITE_URL=http://localhost:3000
+
+  For production: duplicate above with live values in hosting env.
+  For each env: LOCAL / PREVIEW / PRODUCTION — set separately.
+
+## H3. API Strategy — WPGraphQL first
+
+  THIS PROJECT USES: WPGraphQL (wp-graphql) as the primary API, plus WooGraphQL
+  (WPGraphQL for WooCommerce) if/when WooCommerce is confirmed on the backend.
+  WooCommerce REST (wc/v3) and the Store API are fallback only — confirm with
+  the user before adding either, since GraphQL already covers most needs here.
+
+  WHY GraphQL over REST here: WPGraphQL is already installed and reachable —
+  unlike a REST-only backend, there's no reason to hand-roll multiple REST
+  endpoints when one typed GraphQL query can fetch everything a page needs.
+
+  - WPGraphQL      → single endpoint, server-side or client-side queries for
+                      pages, posts, menus, products/categories (if WooGraphQL
+                      is active), cart (if WooGraphQL Cart/Session is active)
+  - wc/v3 REST      → server-side only fallback (needs Consumer Key/Secret)
+  - wc/store/v1     → public, cookie-based cart fallback, client-side only
+
+## H4. GraphQL client setup in Next.js
+
+  PATTERN for server-side queries (src/lib/graphql-client.ts or app/lib/graphql-client.ts):
+
+    const WP_GRAPHQL_URL = process.env.NEXT_PUBLIC_WP_GRAPHQL_URL as string;
+
+    export async function fetchGraphQL<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
+      const res = await fetch(WP_GRAPHQL_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query, variables }),
+        next: { revalidate: 3600 },
+      });
+      if (!res.ok) throw new Error(`GraphQL fetch failed: ${res.status}`);
+      const { data, errors } = await res.json();
+      if (errors) throw new Error(errors[0]?.message ?? "GraphQL error");
+      return data as T;
+    }
+
+  Every GraphQL query/mutation string lives in a `.graphql`-style constant next
+  to the lib function that uses it, or in a dedicated queries/ folder — never
+  inlined inside a component.
+
+  If WooCommerce REST fallback is ever needed (server-only, keys never exposed
+  to the client), confirm first — do not add wc/v3 calls speculatively.
+
+## H4.1 Minimal field selection — only ask GraphQL for what the page actually renders
+
+  RULE: every GraphQL query requests ONLY the fields that component actually
+  uses — never the whole product/page/post object "just in case."
+
+  - Before writing a query, look at what the component renders and list only
+    those fields (e.g. a ProductCard needs id, name, slug, price, one image —
+    not the full description, all images, all variations, etc.)
+  - Product detail page gets its own bigger query (it needs more fields) —
+    don't reuse the ProductCard's small query there, and don't make the card's
+    query bigger just to share one query for both.
+  - Never add a field "for later" or "just in case" — add it when a component
+    actually needs to render it, in the same step as that component.
+  - When two different components on the same page need different subsets,
+    write two small named queries (or GraphQL fragments per component), not one
+    big combined query that over-fetches for both.
+  - Pagination/listing queries: only request list-level fields + whatever the
+    card needs, never nested fields the list view doesn't show.
+
+  WHY: smaller GraphQL responses = faster TTFB, smaller cache payloads, and
+  fewer accidental over-fetches of heavy fields (full description HTML, every
+  image size, every variation) that the page never shows.
+
+## H5. Call rules — who fetches what
+
+  GOLDEN RULE: 1 page = 1-2 GraphQL calls max. Components never fetch — they only
+  receive props.
+
+  ── Who is allowed to fetch ─────────────────────────────────────────
+  ✅ app/**/page.tsx             → server component, calls a lib/ function ONCE
+  ✅ app/layout.tsx              → for nav/footer global data only
+  ✅ hooks/use*.ts               → client-side mutations (cart, if applicable)
+  ❌ components/**/*             → NEVER — receives props only
+  ❌ Inline in JSX               → NEVER — no fetch() inside return()
+
+  ── Folder structure for API calls ──────────────────────────────────
+  src/lib/
+  ├── graphql-client.ts  ← the one fetchGraphQL() wrapper, used everywhere
+  ├── queries/           ← one file per entity (pages.ts, products.ts, menus.ts)
+  ├── storeApi.ts        ← client-safe cart fallback, only if GraphQL cart isn't available
+  └── formatPrice.ts     ← currency display logic
+
+  Rule: every exported function in lib/ wraps fetchGraphQL() with a clear name.
+  No raw fetch() calls anywhere except inside lib/ files.
+
+  ── Cache values by data type ────────────────────────────────────────
+  { revalidate: 86400 } → 24 hours  — header/footer nav, global site content
+  { revalidate: 3600  } → 1 hour    — shop listing, product detail, categories
+  { cache: "no-store" } → always fresh — cart reads/mutations
+
+  ── Parallel calls: only when truly independent ──────────────────────
+  const [product, nav] = await Promise.all([
+    getProductBySlug(slug),
+    getGlobalNav(),
+  ]);
+  Never await one then the other if they don't depend on each other.
+
+  ── Page file pattern (always thin) ──────────────────────────────────
+  // app/shop/page.tsx
+  import { getProducts } from "@/lib/queries/products"
+  import ProductGrid from "@/components/shop/ProductGrid"
+
+  export default async function ShopPage() {
+    const products = await getProducts()     // ← 1 call, all data
+    return <ProductGrid products={products} />
+  }
+  // No logic here. No second fetch. Components get props, nothing else.
+
+## H6. Dynamic Content Rule — nothing hardcoded that lives in WordPress
+
+  RULE: Every piece of content that an admin should be able to change later
+  (menu links, footer text, homepage hero/featured items, product data) must
+  come from WordPress via GraphQL, not be hardcoded in a Next.js file.
+
+  WHAT THIS MEANS for Phase 1 pages:
+  - Header nav links          → WPGraphQL menu query, not hardcoded array
+  - Footer links/text         → WPGraphQL menu + a footer content source
+  - Homepage featured content → WPGraphQL (page/ACF fields or product query)
+  - Shop/category products    → WPGraphQL (WooGraphQL if active), live data
+  - Product page content      → WPGraphQL product fields — never hardcode copy
+  - Cart                      → live cart source, never a hardcoded/sample cart
+
+  NEVER DO THIS in any Next.js file:
+    <h1>Welcome to ARK Animal Care</h1>          ← hardcoded = wrong if editable
+    const navLinks = ["Shop", "About", "Blog"]   ← hardcoded = wrong
+    src="/images/hero-banner.jpg"                 ← hardcoded = wrong if admin uploads it
+
+  ALWAYS DO THIS:
+    <h1>{data.heroHeadline}</h1>                 ← from WP data
+    {menuItems.map(item => <NavLink ... />)}      ← from WP Menu
+    <Image src={product.image.sourceUrl} />       ← from WP/Woo product data
+
+  EXCEPTION: pure UI chrome with no admin-editable meaning (e.g. "Add to Cart"
+  button label, "Qty" label) can stay as plain text — it's UI copy, not content.
+
+## H7. Confirming the setup works (first thing to do before any component work)
+
+  STEP 1: Open https://arkanimalcare.getkgkrunch.com/graphql in a GraphQL client
+    (or POST an introspection query) → should return schema data = WPGraphQL is live ✓
+
+  STEP 2: Query a simple field (e.g. generalSettings { title }) against the
+    endpoint → should return real site data = endpoint is reachable from this
+    environment ✓
+
+  STEP 3: If WooCommerce/WooGraphQL is in scope, confirm the `products` type
+    exists in the schema before building any shop page against it.
+
+  STEP 4: If any step fails → fix the backend (activate the right plugin,
+    check CORS/auth) before writing any Next.js code.
+
+# ─────────────────────────────────────────────
+# SECTION A: PROJECT ARCHITECTURE RULES
+# ─────────────────────────────────────────────
+
+## A1. Backend stays WordPress — never move logic to Next.js
+- WordPress (+ WooCommerce, if/when confirmed) = data, pricing, stock, order
+  creation, plugin logic
+- Next.js = display only (catalog, PDP, cart UI)
+- Never replicate server-side plugin logic in Next.js: pricing rules, discount/
+  coupon rules, min/max quantity validation, multi-currency conversion, or
+  anything else a WordPress plugin already computes.
+  Always read the already-calculated value from the GraphQL/REST response.
+  Never compute a price or a discount in Next.js.
+
+## A2. Checkout strategy — decide before Phase 2, not assumed in Phase 1
+- Phase 1 scope stops at the Cart page. Checkout/payment flow is a Phase 2
+  decision: either redirect to WordPress's own checkout page, or build a
+  custom Next.js checkout against a cart API. Do not build checkout until this
+  is explicitly decided.
+
+## A3. Cart — single source of truth, no custom cart logic duplicated server-side
+- Cart state is whatever the live cart API (GraphQL session/cart or Store API)
+  says. Zustand (or equivalent) only mirrors it client-side for instant UI
+  feedback — it is not the source of truth.
+- Always carry the correct product/variation id when adding to cart.
+
+## A4. Auth is out of scope for Phase 1
+- Don't build login/JWT auth until it's explicitly scoped — that's Phase 2+ work.
+  Phase 1 shows guest/public pricing and content only.
+
+# ─────────────────────────────────────────────
+# SECTION B: CODE QUALITY RULES
+# ─────────────────────────────────────────────
+
+## B1. File size limit — 200 lines max
+- Hard limit: 200 lines per file. Over 200 = split the file.
+- Split by extracting: sub-components into their own files, helpers into lib/, hooks into hooks/
+- Exception: auto-generated files (next.config.mjs, etc.)
+
+## B2. Component-first — no copy-paste markup
+- Every repeating UI piece = its own component file
+- One component per file. File name = component name (PascalCase)
+- Even a small reusable button with special logic = its own file in src/components/ui/
+
+## B3. Path comment — first line of every file
+- Line 1 of every file must be a comment showing its own path (relative to app/ or src/)
+
+  EXAMPLES:
+    // app/shop/page.tsx
+    // src/lib/graphql-client.ts
+    // src/store/cart.ts
+    // src/hooks/useCart.ts
+
+## B4. Comments — simple English, one line, WHY not WHAT
+- Write a comment only when the WHY is not obvious from the code
+- Use plain simple English — any developer must understand it
+- Maximum one short line per comment — no paragraph blocks
+- Never describe what the code does. Describe why it does it.
+
+  GOOD: // WooGraphQL needs the variation id, not the parent product id, for variable products
+  GOOD: // WP returns a flat list; grouped here so the category filter UI works
+  BAD:  // This function maps over the products array and returns JSX for each product
+  BAD:  // set loading to true  (self-explanatory — no comment needed)
+
+## B5. Folder structure — never mix concerns
+
+  app/            → routes only (page.tsx, layout.tsx, loading.tsx, error.tsx)
+  src/
+  ├── components/   → UI components, grouped by feature
+  │   ├── layout/   → Header, Footer, Nav
+  │   ├── shop/     → ProductCard, ProductGrid, CategoryFilter
+  │   ├── cart/     → CartItem, CartSummary, CartDrawer
+  │   ├── product/  → ProductImages, ProductInfo
+  │   └── ui/       → Button, Badge, Spinner (generic reusables)
+  ├── lib/          → GraphQL client, queries, pure utility functions
+  ├── hooks/        → custom React hooks (useCart, useProduct, etc.)
+  ├── store/        → Zustand stores only
+  └── types/        → TypeScript interfaces only
+
+  RULES:
+  - app/        → calls components. NO inline JSX logic.
+  - lib/        → pure functions. NO React, NO hooks, NO JSX.
+  - components/ → receives props. NO direct fetch() calls.
+  - hooks/      → state and side effects. Calls lib/ for data.
+
+## B6. Naming conventions
+
+  Component file   → PascalCase          ProductCard.tsx
+  Hook file        → use + camelCase     useCart.ts
+  Lib/util file    → camelCase           graphql-client.ts, formatPrice.ts
+  Store file       → camelCase           cart.ts
+  Type/Interface   → PascalCase          Product, CartItem, WPProduct
+  Constant         → UPPER_SNAKE_CASE    WP_GRAPHQL_URL, REVALIDATE_SHOP
+  CSS              → Tailwind utilities only, no custom class names
+
+## B7. Page files must be thin — no logic inside
+- page.tsx = fetch data (if needed) + pass to component. Nothing else.
+- No business logic, no long JSX trees, no inline styles in page files.
+
+## B8. TypeScript — no `any`, ever
+- All API response types in src/types/
+- Write the interface first, then write the function
+- If type is unknown: use `unknown` and narrow it — never `any`
+
+## B9. Server Components by default — `"use client"` only when required
+- Default: Server Component (no directive needed)
+- Add "use client" ONLY when the component uses: useState, useEffect, event handlers, Zustand
+- Cart, interactive buttons, drawers = client components
+- Product pages, shop listing, homepage sections = server components (faster load)
+
+## B10. Environment variables — two strict categories
+
+  NEXT_PUBLIC_ prefix  → visible in browser + server  → safe to expose (site URL, WP URL, GraphQL URL)
+  no prefix            → server only                   → secrets (WC keys, if ever added)
+
+  NEVER use a secret key inside a Client Component ("use client" file)
+  API calls with secret keys → lib/ functions → called from Server Components or Route Handlers only
+
+# ─────────────────────────────────────────────
+# SECTION C: ONE SOURCE OF TRUTH (mandatory)
+# ─────────────────────────────────────────────
+
+## C1. Each concern has exactly one home
+
+  GraphQL client (all WP/Woo reads/writes) → src/lib/graphql-client.ts
+  GraphQL queries, grouped by entity        → src/lib/queries/*.ts
+  Cart state                                → src/store/cart.ts (mirrors live cart)
+  Price formatting                          → src/lib/formatPrice.ts
+
+## C2. No scattered fetch() calls
+- If two places need the same data → extract to lib/ and import
+- Never duplicate a GraphQL query across components or pages
+
+# ─────────────────────────────────────────────
+# SECTION D: PERFORMANCE RULES
+# ─────────────────────────────────────────────
+
+## D1. ISR (Incremental Static Regeneration) for catalog pages
+- Shop/category listing  → revalidate: 3600   (rebuild every 1 hour)
+- Product detail page    → revalidate: 3600
+- Homepage sections      → revalidate: 86400  (rebuild every 24 hours)
+- Header/Footer nav      → revalidate: 86400
+- Cart                   → no cache, "use client", real-time only
+
+## D2. Images — next/image only, never <img>
+- Every image = <Image> from "next/image"
+- Add the WordPress domain to next.config.mjs images.remotePatterns
+  (arkanimalcare.getkgkrunch.com, and the production domain once confirmed)
+- Always set width + height (or fill) to avoid layout shift
+
+## D3. Fonts — next/font only, never a <link> tag
+- Load all fonts via next/font/google or next/font/local
+- No Google Fonts <link> in layout.tsx
+- This eliminates font-related layout shift and speeds up LCP
+
+# ─────────────────────────────────────────────
+# SECTION I: LOADING STATES & SKELETONS (MANDATORY — never ship a page without one)
+# Rule: a click must NEVER look ignored. The page changes at once, and grey
+#       skeleton holds the layout until the real data arrives.
+# ─────────────────────────────────────────────
+
+## I1. The contract — this is not optional
+
+  User clicks ANY link
+      → the new page opens IMMEDIATELY (never wait on the old page)
+      → its skeleton shows while the data loads
+      → the real content replaces the skeleton in the SAME layout
+
+  Never allowed:
+  - A blank white screen while data loads
+  - The old page frozen on screen after a click
+  - A bare spinner in the middle of an empty page
+  - An empty div used as a placeholder (e.g. <div className="min-h-[380px]" />)
+  - "No products found" / "Your cart is empty" shown BEFORE the data has loaded
+
+## I2. Every route needs a loading.tsx — no exceptions
+
+  app/<route>/loading.tsx  → renders that route's skeleton component
+
+  A route is NOT done until its loading.tsx exists. This is part of the task,
+  not a polish step for later. Add it in the SAME step as the page.
+
+  Phase 1 routes that need one:
+    app/loading.tsx            (homepage)
+    app/shop/loading.tsx
+    app/shop/[category]/loading.tsx
+    app/product/[slug]/loading.tsx
+    app/cart/loading.tsx
+
+## I3. Client-side waits need a skeleton too
+
+  loading.tsx only covers server navigation. ALSO show a skeleton when:
+  - Reading the cart from a GraphQL session / localStorage (first client render)
+  - A fetch inside a hook is still running
+  - A "use client" component has data that is not ready yet
+
+  Pattern:
+    const hasMounted = useHasMounted();
+    if (!hasMounted) return <XyzSkeleton />;   // never an empty div
+
+## I4. Skeleton must MATCH the real layout, pixel for pixel
+
+- Copy the real component's wrapper classes: grid columns, gaps, padding, min-height
+- Same number of placeholder rows/cards as the page normally shows
+- Nothing may jump or resize when real data lands (zero layout shift)
+- Vary the bar widths (w-20 / w-24 / w-16) so it reads like text, not a barcode
+
+## I5. Build skeletons from shared primitives — never hand-roll
+
+  src/components/ui/Skeleton.tsx   → one grey shimmering block (size via className)
+  src/components/ui/Spinner.tsx    → small ring, ONLY inside buttons
+
+  Rules:
+  - Never write a raw animated grey <div>; always use <Skeleton />
+  - One skeleton file per component, named <Component>Skeleton.tsx,
+    living next to the component it mirrors
+  - Skeleton files are Server Components — no "use client", no props, no logic
+
+## I6. Buttons that start work must say so
+
+- A button that triggers a request switches to a pending label + <Spinner />
+  (e.g. "Add to Cart" → "Adding…", "Update Cart" → "Updating…")
+- Disable it while pending so it cannot be double-clicked
+- NEVER let a pending state change an element's width in the header or nav —
+  that makes the menu twitch. Colour/label only, or position the spinner absolutely.
+
+## I7. Accessibility — a skeleton is not just a picture
+
+- Wrap each skeleton block in role="status" + aria-label="Loading <what>"
+- Put aria-busy={isLoading} on a box whose numbers are being re-checked
+- Every <Skeleton /> is aria-hidden already — do not announce each bar
+- Respect prefers-reduced-motion
+
+## I8. Never fake slowness to "show" the skeleton
+
+- No artificial setTimeout, no disabling prefetch, no removing ISR caching
+- A fast page that skips the skeleton is CORRECT behaviour, not a bug
+- To test one: DevTools → Network → Slow 4G, or clear .next/cache and cold-load
+
+# ─────────────────────────────────────────────
+# SECTION E: WHAT NOT TO BUILD IN NEXT.JS
+# ─────────────────────────────────────────────
+
+## E1. Do NOT rebuild these — they run server-side and stay in WordPress
+- Pricing/discount/coupon rule calculation
+- Min/max quantity validation
+- Multi-currency conversion (if a currency plugin is confirmed)
+- Stock/back-in-stock logic
+- SEO meta calculation (e.g. Rank Math/Yoast) — Next.js only reads and renders it
+- Order creation / payment processing (stays on WordPress checkout for now — A2)
+
+## E2. Deferred to a later phase (do not build in Phase 1)
+- Checkout page / payment flow
+- Account / login / customer registration
+- Customer reviews widget
+- Popups
+- Live chat widget
+- Contact form
+- Appointment/booking flow, if applicable to this business
+- SEO polish (redirects, sitemap, full schema markup)
+
+# ─────────────────────────────────────────────
+# SECTION F: BUILD PHASES
+# ─────────────────────────────────────────────
+
+# STATUS KEY:  ⬜ TODO | 🔄 IN PROGRESS | ✅ DONE | ⏸ BLOCKED
+
+# ═══════════════════════════════════════════════
+# PHASE 1 — Core Store Pages (THIS is what gets submitted now)
+# Pages: Header, Footer, Homepage, Shop/Category, Product page, Cart
+# Nothing beyond this list is in scope for Phase 1.
+# ═══════════════════════════════════════════════
+
+## F1. Phase 1 — Task List
+
+  ⬜  P1-01  Project scaffold confirm (Next.js 16, TypeScript, Tailwind) — already in place
+  ⬜  P1-02  next.config.mjs  (WP image domains, env vars)
+  ⬜  P1-03  Root layout — app/layout.tsx (Header + Footer wired)
+  ⬜  P1-04  Header component (nav from WPGraphQL menu, cart icon with live count)
+  ⬜  P1-05  Footer component (links/content from WP)
+  ⬜  P1-06  GraphQL client — src/lib/graphql-client.ts
+  ⬜  P1-07  GraphQL queries — src/lib/queries/*.ts (pages, menus, products)
+  ⬜  P1-08  Product types — src/types/product.ts
+  ⬜  P1-09  Homepage — app/page.tsx + featured sections
+  ⬜  P1-10  Shop/Category page — app/shop/page.tsx + app/shop/[category]/page.tsx
+             + ProductGrid + ProductCard + CategoryFilter
+  ⬜  P1-11  Product detail page — app/product/[slug]/page.tsx
+             (images, price, variations if applicable, description)
+  ⬜  P1-12  Zustand cart store — src/store/cart.ts (mirrors live cart source)
+  ⬜  P1-13  Cart page — app/cart/page.tsx (line items, qty update, remove, totals)
+  ⬜  P1-14  loading.tsx + Skeletons for every route above (Section I)
+  ⬜  P1-15  End-to-end smoke test: browse shop → open product → add to cart →
+             view cart with correct totals (no checkout submission — see 0.1)
+
+## F2. Phase 1 — Confirm before starting (blockers to resolve first)
+
+  □  Confirm WooCommerce (and WooGraphQL) is actually installed/active on the
+     backend, or confirm this is a non-ecommerce content site instead
+  □  Confirm which WP Menu location maps to the header nav
+  □  Design tokens measured from the live site (Section G0) before first component is styled
+  □  Decide hosting target for Next.js (affects env var setup in H2)
+  □  Confirm production WordPress domain (arkanimalcare.getkgkrunch.com is the dev/staging backend only)
+
+# ═══════════════════════════════════════════════
+# PHASE 2+ — Not in scope right now
+# Checkout, auth/login, reviews, popups, chat, contact form, SEO polish,
+# booking (if applicable). Do not start any of this until Phase 1 is reviewed
+# and approved.
+# ═══════════════════════════════════════════════
+
+# ─────────────────────────────────────────────
+# SECTION K: CONTEXT FILE WORKFLOW (mandatory, every prompt)
+# ─────────────────────────────────────────────
+
+## K1. One running context/overview file
+
+  File: PROJECT-CONTEXT.md (project root) — internal only, gitignored (see 0.3).
+
+## K2. Before starting any prompt
+  Read PROJECT-CONTEXT.md first. Continue from what it says is already done/decided —
+  never re-ask or re-derive something it already answers.
+
+## K3. After finishing any prompt
+  Append/update PROJECT-CONTEXT.md with a short overview of what changed this prompt:
+  what was built/decided, open questions, what's next. Keep entries dated and
+  short — this is a working log, not a report.
