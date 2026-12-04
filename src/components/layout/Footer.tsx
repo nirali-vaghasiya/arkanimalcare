@@ -2,6 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import SocialIcon, { type SocialPlatform } from "@/components/ui/SocialIcon";
+import ArrowIcon from "@/components/ui/ArrowIcon";
 
 // TODO: move to WPGraphQL footer content source once confirmed (.clauderules H6)
 const QUICK_LINKS = [
@@ -90,9 +91,10 @@ export default function Footer() {
             </div>
             <Link
               href="/find-your-nearest-stockist/"
-              className="btn-shine mt-5 inline-block rounded-full border border-white/30 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+              className="btn-shine group mt-5 inline-flex items-center gap-2 rounded-full border border-white/30 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
             >
-              Find a stockist →
+              Find a stockist
+              <ArrowIcon />
             </Link>
           </div>
         </div>

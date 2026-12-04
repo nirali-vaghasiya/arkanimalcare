@@ -19,6 +19,58 @@
 
 ## Log
 
+### 2026-12-04 (update 23) — Testimonial float, trust-icon flip, product/category card redesign (no hover border)
+- Hero testimonial card ("Easy to use, no mess.") now has `.animate-float-slow` so it gently bobs up/down, per user's annotated screenshot.
+- Trust strip icons: on hover the icon itself now does `scaleX(-1)` (mirror flip), per user's annotated screenshot, instead of only the row background tinting.
+- `ProductCard.tsx` redesigned: dropped the border entirely (was `border border-border`, hover `border-primary/30`) — elevation now comes from `shadow-sm` → `shadow-2xl` on hover only. CTA text + arrow row replaced with a separate circular icon button (bg-primary/10 → solid primary + white arrow on hover) sitting next to the text, a more distinct call-to-action than plain inline text+arrow.
+- Category tiles redesigned: removed the bottom white hover underline (the border-like accent), replaced with a circular arrow badge that fades/scales in at the top-right corner on hover — same visual language as the product card's arrow button.
+- Verified hover states + mobile stacking (375px) in the built-in browser, no console errors.
+
+### 2026-12-04 (update 22) — Arrow icon simplified to a plain horizontal arrow
+- User asked for a simpler arrow matching the plain "→" style used in buttons on the live site reference screenshots. Replaced `ArrowIcon`'s diagonal cross-swap (two stacked SVGs fading/sliding) with a single horizontal right-arrow SVG that just nudges right a few pixels on hover (`group-hover:translate-x-1`) — much simpler markup and motion, same `group` usage everywhere it's already wired in (hero, product cards, category tiles, TeamCTA, footer, newsletter).
+- Verified in the built-in browser — arrow renders cleanly at rest and on hover across all sections.
+
+### 2026-12-04 (update 21) — Lighter animation pass + shared eyebrow badge everywhere
+- User said the animations felt too "spinny"/dizzy — removed `animate-spin-slow` (the dashed rotating ring) and its keyframe entirely, removed the `animate-ping` pulsing dot in the hero badge (now a plain static dot), and removed `animate-float-slow` from the hero photo and testimonial card (they were floating, which read as too much motion for a static image block).
+- Tuned the remaining animations to be lighter: `fade-up` now travels 10px over 0.5s (was 18px/0.7s) with a plain `ease-out` instead of an overshoot curve; `float-slow` (kept only on background decorative blobs) now drifts 8px over 10s (was 16px/7s) — much more subtle ambient motion instead of an obvious bob.
+- Added two shared CSS classes in `app/globals.css`: `.badge-eyebrow` (light pill: dot + uppercase label, primary-tinted) and `.badge-eyebrow-dark` (same pill, light-on-dark for `TeamCTA`). Applied the same pill style — matching the hero's "Practical animal care · Since 1987" badge — to every other section eyebrow: "Find your range", "Featured products", "What farmers say", and `TeamCTA`'s "Talk to the Ark team", replacing the old plain uppercase text labels so all section headers now share one consistent look.
+- Verified desktop + 375px mobile in the built-in browser — calmer motion, consistent badges, no console errors.
+
+### 2026-12-04 (update 20) — Newsletter section: link only, no fake form
+- User clarified "Keep in touch" should not look like a real signup form (no mock email input field) — removed the decorative `you@example.com` pill, kept just the icon + heading + text on the left and a single "Join our newsletter" `Link` (styled like the other CTA buttons, with `ArrowIcon`) linking to `/newsletter-subscription/`, same as before this section existed as a form mockup.
+- Verified desktop + 375px mobile in the built-in browser.
+
+### 2026-12-04 (update 19) — ArrowIcon hover animation refined
+- `ArrowIcon.tsx`: the cross-swap hover was sliding two solid icons past each other (could look like a messy overlap mid-transition). Added an opacity fade to both copies alongside the translate, lengthened the travel distance to 130% (full clearance before the new one lands) and switched to a `cubic-bezier(0.65,0,0.35,1)` ease over 420ms — the swap now reads as one clean diagonal motion instead of two icons colliding.
+- Verified hover state on hero CTA and product card CTAs in the built-in browser — clean single arrow at rest and after hover settles, no artifacts.
+
+### 2026-12-04 (update 18) — Trust strip redesign + shared arrow icon everywhere
+- Added `src/components/ui/ArrowIcon.tsx`: a reusable diagonal (↗) arrow built from two stacked SVGs inside an `overflow-hidden` box — on hover (via a `group` class on the parent link) the visible arrow slides up-and-out while a duplicate slides in from the bottom-left, a "cross-swap" hover effect instead of a static `→` glyph.
+- Replaced every plain `→` text arrow across the codebase with `<ArrowIcon />`: hero's "Explore our products", "View all products", "Explore our bolus range", "More Calf Saver stories", newsletter "Subscribe", `ProductCard`'s CTA, category tiles' hover CTA, `TeamCTA`'s "Contact the team", and `Footer`'s "Find a stockist". Added `group` to each parent link/button so the hover animation fires correctly.
+- Trust strip ("Animal care since 1987 / Practical products / People you can talk to"): rebuilt as one elevated white card (rounded-2xl, shadow, divided columns on desktop) with a small icon circle (shield / leaf / chat-bubble SVGs) per item, left-aligned title+text instead of the old plain centered 3-column text block. The card now sits with a negative top margin so it slightly overlaps the hero section above it, a common "floating stat card" pattern.
+- Verified hover animation + mobile stacking (375px) in the built-in browser — no console errors.
+
+### 2026-12-04 (update 17) — Animation pass + unique redesign of hero, cards, newsletter, TeamCTA
+- Added shared entrance/ambient animation utilities to `app/globals.css`: `.animate-fade-up` (staggered scroll/load-in via inline `animationDelay`), `.animate-float-slow` (slow drifting blobs), `.animate-spin-slow` (slow rotating ring) — all respect `prefers-reduced-motion`.
+- Hero: staggered fade-up on badge/heading/paragraph/buttons/stats, a live pulsing dot in the eyebrow badge, a hand-drawn SVG underline beneath "From the first day.", a floating "35+ years" red badge pinned on the hero photo, a dashed slow-spinning ring + drifting blur circles in the background, hero image + testimonial card now gently float.
+- Category tiles (`Find your range`): added a faded index number (01–05) per tile, tint-to-primary gradient + a white underline bar on hover, CTA text now slides/fades in on hover instead of always showing — more interactive, less static.
+- `ProductCard.tsx`: added a top accent bar that sweeps in on hover, a soft circular glow behind the product image, slight rotate+scale on the image on hover, and a `index` prop so grids can stagger the fade-up entrance.
+- `TeamCTA.tsx`: added a giant faint watermark quote mark, overlapping avatar-initial circles (M/A/K/M) next to the eyebrow, and a soft blurred glow — distinguishes it from a plain dark box.
+- Newsletter ("Keep in touch"): fully rebuilt as a left-text/right-form split card with an icon badge, a radial-dot pattern background (masked to fade at the edges), a drifting decorative circle, and a mock email-pill + "Subscribe" button (still just links to `/newsletter-subscription/`, no real form yet — Phase 1 scope).
+- Verified animations + hover states + mobile stacking (375px) in the built-in browser; no console errors, container width (`max-w-[1460px]`) untouched.
+
+### 2026-12-04 (update 16) — Hero banner redesign + common ProductCard + common TeamCTA section
+- Hero: rebuilt with a pill eyebrow badge, bigger accent-colored second line in the heading, a stats row (35+ years / 4 ranges / Co. Kildare), decorative soft red circles in the background, `next/image` hero photo with a floating testimonial quote card overlapping it. Buttons now use `btn-shine` + the same rounded-full/font-semibold style as the header's "Find Your Nearest Stockist" CTA (font family was already the body font — now shares the exact classes/shine effect too).
+- Extracted `src/components/shop/ProductCard.tsx` — one shared product card (image, title, text, CTA with hover lift + shadow) used on the homepage now, meant for the shop/category pages later per user ask ("product card design common, used elsewhere too").
+- Extracted `src/components/layout/TeamCTA.tsx` — the "A real person when you need advice." strip is now a shared component with props (eyebrow/heading/text) so other pages can reuse it with slightly different copy, per user ask. Homepage passes its own copy; made the layout match the live site's compact single-row version (user shared live-site screenshots as reference) instead of the old two-column stretched block.
+- Range category tiles: swapped to `next/image` with a bottom gradient overlay + white text (was plain image + text below).
+- Fixed a latent bug: `bg-trust` / `bg-warm` / `bg-newsletter` classes in `page.tsx` referenced CSS vars that didn't exist in `app/globals.css` — added `--color-trust` (#fafafa), `--color-warm` (#f5f2ed), `--color-newsletter` (#faf8f5) to `:root` and the `@theme inline` block.
+- Added `images.unsplash.com` to `next.config.mjs` remotePatterns (pig/horse category images were hotlinked from Unsplash and `next/image` was rejecting the hostname — page was 500ing).
+- Replaced all remaining plain `<a>`/`<img>` tags in `app/page.tsx` with `next/link` `Link` and `next/image` `Image`.
+- Added `.claude/launch.json` so the built-in browser preview can start this project's dev server (`npm run dev`, port 3000).
+- Verified desktop + 375px mobile in the built-in browser: hero, range tiles, product cards, stories, TeamCTA, newsletter, footer all render correctly, no layout shift, no console errors.
+- TODO: still only two of the five use cases for `ProductCard` exist (homepage); wire it into the shop/category/product pages once those are built (F1 P1-10/P1-11).
+
 ### 2026-12-04 (update 15) — White shine hover sweep on CTA buttons
 - Added a reusable `.btn-shine` utility in `app/globals.css`: an absolutely-positioned `::before` with a white diagonal gradient, translated off-screen by default and swept left-to-right (`translateX(-130%)` → `translateX(130%)`) on `:hover`, respecting `prefers-reduced-motion`.
 - Applied to the primary CTA buttons: Header's desktop + mobile "Find Your Nearest Stockist", and Footer's "Find a stockist" button.

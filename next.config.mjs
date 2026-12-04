@@ -10,6 +10,10 @@ const nextConfig = {
         protocol: "https",
         hostname: "arkanimalcare.getkgkrunch.com",
       },
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+      },
     ],
   },
   turbopack: {
