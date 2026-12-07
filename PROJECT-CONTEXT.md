@@ -29,6 +29,23 @@
 
 ## Log
 
+### 2026-12-07 (update 62) — Google Site Kit replaced by GA4 in Next.js
+- WP Site Kit only outputs tags on the WP theme, so Next had no analytics. Added `components/layout/GoogleAnalytics.tsx` (in `app/layout.tsx`): gtag loads only when cookies accepted + "tracking" toggle on (`isServiceAllowed`); `saveConsent` fires `ark-consent-changed`.
+- UPDATE (same day): now mirrors WP Site Kit: Consent Mode default denied, GA4 (`NEXT_PUBLIC_GA_ID`) + GTM (`NEXT_PUBLIC_GTM_ID=GTM-TB9BFZ6L`) always load, `analytics_storage` -> granted when cookies accepted + tracking toggle on. Both IDs are in `.env` (set in Vercel too, restart dev). Check GTM container has no GA4 tag too (double count). Search Console verification still open.
+- (old) User to-do: set `NEXT_PUBLIC_GA_ID=G-XXXX` (from WP Site Kit settings) in `.env` and Vercel, restart dev. Without it nothing loads. Search Console verification (`metadata.verification.google`) and GTM not done. Not tested in the browser.
+
+### 2026-12-07 (update 62) — Newsletter form behaves like WP (Mailchimp)
+- `/newsletter-subscription`: form moved to client component `src/components/newsletter/NewsletterForm.tsx`; page stays thin. Same fields as WP (EMAIL, FNAME, LNAME, MMERGE8, `gdpr[121832]` required, honeypot).
+- Submit goes to Mailchimp JSONP (`/subscribe/post-json`), inline success/error message, 15s timeout shows an error.
+- Finding: Mailchimp returns `result: "redirect", msg: "captcha"` for this list, so JSON subscribe cannot finish. On "redirect" the form is posted natively in a new tab (Mailchimp hosted captcha page) with an info message here.
+- Not verified after the captcha-redirect fix (browser tool was blocked). User to-do: test once; to get inline success with no captcha, turn captcha off in Mailchimp audience settings (Mailchimp side, not code). No WP plugin changed.
+
+### 2026-12-07 (update 61) — Simple Banner (WP plugin) wired into Next.js
+- WP "Simple Banner" v3.3.3 (free, no Pro) shows a top bar via its own JS, so Next.js never showed it. Settings live in wp_options (`simple_banner_text`, `simple_banner_color`, `simple_banner_text_color`, `simple_banner_link_color`, `simple_banner_font_size`, `hide_simple_banner`).
+- Next side done: `src/lib/queries/banner.ts` (cache tag `banner`, 1 hour), `src/components/layout/SimpleBanner.tsx`, placed above Header in `app/layout.tsx`; `banner` added to `cacheTags.ts`. Banner Visibility "Show Banner" in WP => shown, "Hide Banner"/empty text => hidden. Close button not supported (it is off in WP).
+- NOT done (blocked, WP plugin folder write was refused): user must add `includes/rest-banner.php` (endpoint `/wp-json/ark-headless/v1/banner-settings`) to the `ark-headless` plugin and one `require_once` line in `ark-headless.php`. Until then the banner stays hidden (fetch fails -> null).
+- Not verified: Next.js not run/built after this change. Current WP banner text is the old Dec 2024 Christmas message; user must update it before choosing Show Banner. Clear cache: `/api/revalidate?secret=...&tag=banner`.
+
 ### 2026-12-07 (update 60) — WP snippet "Ark — Sitewide Page Design Refresh": decision notes
 - It only styles the WP Enfold frontend (hero, CTA, grids, pills); Next.js reads WP via REST/GraphQL only, so it has no effect on Next. Once the domain points to Next, the snippet can be removed: deactivate first (do not delete), check WP front, Next site and `/our-team/`, then delete (keep a copy of the code). Needs the user in WP admin; Claude has not touched it (rule 0.5).
 - Still needed WP-side for Next (unrelated to the snippet): team page id 1065 keeps its Enfold structure (parsed by `parseTeamPage`); Staldren featured media 539 is not public in REST (Yoast og_image fallback used); old URL redirects (`/stockists/`, `/distributeurs/`) still undecided.

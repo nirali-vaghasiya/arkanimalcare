@@ -11,6 +11,7 @@ import { getHeader } from "@/lib/queries/header";
 import { getFooter } from "@/lib/queries/footer";
 import { getCookieData } from "@/lib/queries/cookie";
 import { getBanner } from "@/lib/queries/banner";
+import GoogleAnalytics from "@/components/layout/GoogleAnalytics";
 import SimpleBanner from "@/components/layout/SimpleBanner";
 import "./globals.css";
 
@@ -51,6 +52,7 @@ export default async function RootLayout({
           <FloatingStockistBanner settings={stockistSettings} />
         </Suspense>
         <CookieBanner data={cookie} />
+        <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} gtmId={process.env.NEXT_PUBLIC_GTM_ID} />
       </body>
     </html>
   );

@@ -44,6 +44,7 @@ export function saveConsent(prefs: Record<CookieToggleId, boolean>) {
   (Object.keys(DISABLED_COOKIE) as CookieToggleId[]).forEach((id) =>
     setCookie(DISABLED_COOKIE[id], prefs[id] ? null : "true"),
   );
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("ark-consent-changed"));
 }
 
 // read the saved choice back (null = nothing saved yet)
