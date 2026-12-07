@@ -7,19 +7,18 @@ import FeaturedSection from "@/components/home/FeaturedSection";
 import StoriesSection from "@/components/home/StoriesSection";
 import TeamCTA from "@/components/layout/TeamCTA";
 import Newsletter from "@/components/layout/Newsletter";
-import { pageSeo } from "@/lib/seoMetadata";
-import { getSeo } from "@/lib/queries/seo";
+import { seoToMetadata } from "@/lib/seoMetadata";
 import JsonLd from "@/components/seo/JsonLd";
-import { getHomeAcf } from "@/lib/queries/home";
+import { getHomePage } from "@/lib/queries/home";
 
-export const generateMetadata = () =>
-  pageSeo("/", {
+export const generateMetadata = async () =>
+  seoToMetadata((await getHomePage()).seo, {
     title: "Ark Animal Care",
     description: "Practical animal care since 1987. Nutrition, health and farm hygiene products from Ark Animal Care, Ireland.",
   });
 
 export default async function Home() {
-  const [acf, seo] = await Promise.all([getHomeAcf(), getSeo("page", "/")]);
+  const { acf, seo } = await getHomePage();
   if (!acf) notFound();
 
   return (

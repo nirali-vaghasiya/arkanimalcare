@@ -1,20 +1,22 @@
 // src/lib/queries/christmas.ts
-import { fetchGraphQL } from "@/lib/graphql-client";
+import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
+import { fetchAcfPage } from "@/lib/queries/acfPage";
+import { pageTags } from "@/lib/cacheTags";
 import type { ChristmasAcf } from "@/types/christmas";
 
-const CHRISTMAS_QUERY = `
-  query ChristmasHoursPage {
-    page(id: "/christmas-opening-hours/", idType: URI) {
-      christmasHoursAcfHeadless {
+const FIELDS = `
         heroBreadcrumbLabel heroEyebrow heroHeadingLine1 heroHeadingHighlight
         noticeImage { node { sourceUrl altText mediaDetails { width height } } }
-      }
-    }
-  }
-`;
+      `;
 
-// one call for the whole christmas opening hours page
-export async function getChristmasAcf(): Promise<ChristmasAcf | null> {
-  const data = await fetchGraphQL<{ page: { christmasHoursAcfHeadless: ChristmasAcf | null } | null }>(CHRISTMAS_QUERY);
-  return data.page?.christmasHoursAcfHeadless ?? null;
+async function load() {
+  "use cache";
+  cacheTag(...pageTags("christmas-opening-hours"));
+  cacheLife("weeks");
+
+  return fetchAcfPage<ChristmasAcf>("/christmas-opening-hours/", "christmasHoursAcfHeadless", FIELDS);
 }
+
+// cache() = metadata + page body in one render share this result; one WP call carries ACF + seo
+export const getChristmasPage = cache(load);

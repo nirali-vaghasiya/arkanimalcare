@@ -22,8 +22,24 @@ const nextConfig = {
     ],
   },
   // serve WP uploads (PDF flyers etc.) from the Next domain: /wp-content/uploads/... is proxied to WordPress
+  // old /sitemap.xml name; Yoast's index lives at /sitemap_index.xml
+  async redirects() {
+    return [{ source: "/sitemap.xml", destination: "/sitemap_index.xml", permanent: true }];
+  },
+  // browsers always ask /favicon.ico; without a file it hit the [slug] route (4.8s) — serve the PNG and cache 1 week
+  async headers() {
+    const week = [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=604800" }];
+    return [
+      { source: "/favicon.ico", headers: week },
+      { source: "/images/:path*", headers: week },
+    ];
+  },
   async rewrites() {
     return [
+      { source: "/favicon.ico", destination: "/images/cropped-arkfav-1.png" },
+      // Yoast sitemaps are mirrored from WP through one route handler
+      { source: "/sitemap_index.xml", destination: "/api/sitemap/sitemap_index" },
+      { source: "/:name(.+-sitemap\\d*).xml", destination: "/api/sitemap/:name" },
       {
         source: "/wp-content/uploads/:path*",
         destination: `${process.env.NEXT_PUBLIC_WP_URL}/wp-content/uploads/:path*`,

@@ -8,7 +8,7 @@ import { wpPath } from "@/lib/wpLink";
 import type { FooterData } from "@/types/footer";
 import type { HeaderSocial } from "@/types/header";
 
-const BOTTOM_LINK = "transition-colors hover:text-primary";
+const BOTTOM_LINK = "relative inline-block transition-colors hover:text-white after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:w-0 after:bg-white after:transition-all after:duration-300 hover:after:w-full";
 
 // socials are shared with the header (one place to edit in WP)
 export default function Footer({ data, socials }: { data: FooterData; socials: HeaderSocial[] }) {
@@ -49,7 +49,7 @@ export default function Footer({ data, socials }: { data: FooterData; socials: H
             <h3 className="text-sm font-bold tracking-widest text-white uppercase">{data.contactHeading}</h3>
             {/* address is a WYSIWYG field (address, phone, email), so it renders as html */}
             <div
-              className="mt-4 space-y-2 text-sm leading-relaxed [&_a]:transition-colors [&_a:hover]:text-primary"
+              className="mt-4 space-y-2 text-sm leading-relaxed [&_a]:transition-colors [&_a:hover]:text-white [&_a]:relative [&_a]:inline-block [&_a]:after:absolute [&_a]:after:-bottom-1 [&_a]:after:left-0 [&_a]:after:h-0.5 [&_a]:after:w-0 [&_a]:after:bg-white [&_a]:after:transition-all [&_a]:after:duration-300 [&_a:hover]:after:w-full"
               dangerouslySetInnerHTML={{ __html: data.addressHtml }}
             />
             {cta && (

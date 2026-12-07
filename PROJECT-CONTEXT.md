@@ -29,6 +29,44 @@
 
 ## Log
 
+### 2026-12-07 (update 71) — Product detail page = ONE GraphQL call
+- New `src/lib/queries/productPage.ts` (`getProductPage(slug)`): product + Yoast seo + _arkpt template meta + related (first category, 5, newest first) in one query, adapted to the old WCProduct shape so components are unchanged. `productTemplate.ts` removed; old REST `getProductPage` removed from products.ts. Unknown slug (WPGraphQL throws) = notFound.
+- Plugin `ark-headless/includes/graphql-globals.php` also adds Product field `arkExtras` (documents + Avia-rendered content, via internal REST). Not live yet: without it the code falls back to the 2 old REST calls (documents, wp/v2 content when description empty). Verified fallback on 7 products (Avia content on flash-bolus/nopa-bolus OK).
+- User to-do: upload the updated `graphql-globals.php` (same file as update 70), then `tag=all`.
+
+### 2026-12-07 (update 70) — Post page = 1 REST call; layout globals = 1 GraphQL call (needs plugin upload)
+- Post `/[slug]`: seo now comes from the REST post's own `yoast_head_json` (`lib/yoastToSeo.ts`, entities decoded) inside `getPostPage` -> 1 call. Meta tags identical to the old GraphQL ones, plus og:image/twitter:image (Staldren) that GraphQL lacked; JSON-LD from REST differs slightly (en-US, breadcrumb without "News").
+- Layout: plugin `ark-headless` NEW `includes/graphql-globals.php` (+ one `require_once`) adds GraphQL field `arkGlobals` (JSON of stockist/cookie/banner settings via internal rest_do_request). `site.ts` asks for it in the same query; on error it retries without it and `getStockistSettings`/`getBanner`/`getCookieData` fall back to their own REST fetch, so nothing breaks before the upload. Site cache entry carries tags site + stockists + cookies + banner.
+- User to-do: upload the 2 plugin files to live WP, then open `tag=all` once (the site entry cached in fallback mode lasts a week otherwise). Not tested against a WP that has the field.
+
+### 2026-12-07 (update 69) — One WP call per page (ACF/listing/product pages carry their own Yoast seo)
+- `fetchAcfPage` (`queries/acfPage.ts`) = page ACF + `seo` in ONE GraphQL call; home/about/contact/team/privacy/terms/christmas use `getXPage()` -> `{acf, seo}` (React `cache()` so metadata + body share it). Listing queries (all/category/brand) and `getProductTemplate` also include `seo`; generateMetadata reads it (listings use `DEFAULT_SORT` entry). `/news` no longer calls seo (no WP page, always null).
+- Bug found: taxonomy seo (productCategory/Brand) has no `readingTime`; `SEO_FIELDS_TAXONOMY` omits it (the old separate seo call was silently failing for category/brand).
+- Still >1 call: product detail (1 GraphQL + REST product/docs/related, parallel), post (REST + seo GraphQL), layout globals (site GraphQL + 3 ark-headless REST: stockist, cookie, banner). 15 static pages = 1 seo call.
+
+### 2026-12-07 (update 68) — Full cache audit: ACF pages + site (header/footer/menu) now `use cache` + tags
+- Bug: home/about/contact/team/privacy/terms/christmas and `getSite()` (header, footer, menu, TeamCTA) had no `use cache`/tags; `fetchGraphQL` had a 1-week fetch-cache without tags, so `tag=all` never cleared them (products/seo passed tags manually).
+- Fix: `fetchGraphQL` is now `cache: "no-store"` (no tags param) — only `use cache` caches. 7 ACF queries: `use cache` + `pageTags(slug)` (`all`,`pages`,`page:<slug>`, home = `page:home`) + `cacheLife("weeks")`. `getSite` -> inner `loadSite()` cached with `siteTags()` (`all`,`site`). `TAG_PATTERN` accepts `site`, `pages`. SEO tag `page:<slug>` is the same as the page tag, so one clear covers both.
+- Clear: `/api/revalidate?secret=...&tag=all` (or `site`, `pages`, `page:about-us`). tsc clean; not run in browser. User: restart dev server, redeploy.
+
+### 2026-12-07 (update 67) — Contact form submits into WPForms (form id 2103)
+- Flow: `ContactForm` (client) -> `POST /api/contact` (`app/api/contact/route.ts`: validation, honeypot `website`) -> `src/lib/submitContact.ts` -> WP `POST /wp-json/ark-headless/v1/wpforms-submit`. Mailto fallback removed. New `ui/Spinner.tsx`, `types/contactForm.ts`. Form uses `noValidate` + field-wise error text under each field (no browser popups); error clears on edit, focus goes to first bad field.
+- WP (ark-headless, local copy only): NEW `includes/rest-wpforms.php` + one `require_once` in `ark-headless.php`. Runs WPForms' own `process()` so WPForms sends its notification mail and saves the entry. Fields matched by type/label (no IDs). Allowed forms: filter `ark_hl_wpforms_allowed_forms`, default `[2103]`.
+- Bugs fixed on live testing (each needed a re-upload of `rest-wpforms.php`): (1) checkbox must be sent as choice label (or value if show_values), not the key; (2) bypass `wpforms_process_anti_spam_direct_post_bypass` (Modern Anti-spam "Direct POST"); (3) bypass `wpforms_process_time_limit_check_bypass` (time-limit setting). Honeypot filter bypassed too. Debug trick: curl the endpoint, read `errors` per field id.
+- Finding: WPForms Lite 2.0.5.2 has no Entries screen (Pro); Lite only keeps a hidden entry backup. Mail comes from WPForms; seeing entries in admin needs Pro.
+- Status: after fix 3 not re-tested by the user yet. User to-do: re-upload latest `rest-wpforms.php`; WPForms 2103 > Notifications Send To/From; submit a test, check inbox/spam (WP Mail SMTP if no mail). Form 2103 is not on the local WP.
+
+### 2026-12-07 (update 68) — sitemap + robots.txt now mirror WP (Yoast)
+- Replaced hand-built `app/sitemap.ts` / `app/robots.ts` (deleted) with: `/sitemap_index.xml` and `/<type>-sitemap.xml` (rewrites in `next.config.mjs` -> `app/api/sitemap/[name]/route.ts`), `app/robots.txt/route.ts`, helper `src/lib/wpSitemap.ts`. They fetch WP's Yoast files (cached 1h, tags `all`,`seo`), swap the WP origin for `NEXT_PUBLIC_SITE_URL`, drop the XSL line, strip trailing slash from page URLs. `/sitemap.xml` redirects (308) to `/sitemap_index.xml`. robots.txt = WP's rules + Yoast block with `Sitemap: <site>/sitemap_index.xml`.
+- French: `rewriteSitemap` drops every `<url>` whose path starts with `/fr/` (18 entries were there); verified 0 left in all sub-sitemaps. The sitemap index itself still lists all 9 files.
+- Needs a dev-server restart after the `next.config.mjs` change (it restarted itself here).
+- Because it is a mirror, the Next sitemap lists whatever Yoast lists: attachment, tag, category, `/fr/` and some WP-only pages have no Next route (404). Fix is on the WP side (Yoast > Settings > Content types/Taxonomies: hide those from search results) or ask me to filter them in Next.
+
+### 2026-12-07 (update 67) — SEO head compared with WP (`/product/aminofeed`) and aligned
+- Finding: WP head = Yoast (title, canonical, robots, og:url, og:site_name, og:image + size/type, article:modified_time, twitter label/data, schema) + Enfold theme (og:title / twitter:title = plain post title without " - Ark Animal Care", og:description, og:type, twitter:card=summary). WP prints NO meta description when Yoast's is empty. Yoast's own `get_head` still has the suffix in og_title, so the plain title is a theme thing.
+- `seoMetadata.ts` now: no fallback description when Yoast has none (null = no tag), social titles without the site suffix, twitter card `summary`, og:site_name, image width/height/alt, article:modified_time, reading-time twitter label/data, robots max-snippet/-image-preview/-video-preview. Query adds `opengraphSiteName`, `opengraphModifiedTime`, `readingTime`, image alt/size.
+- Verified on localhost vs live WP for aminofeed: all tags present and equal except domain. Not copied: `og:image:type`, `og:article:published_time` (GraphQL gives empty), WP category pages' odd og:title ("Ark Animal Care").
+
 ### 2026-12-07 (update 66) — Favicon + stockist banner restyle
 - Favicon: `icons: { icon: "/images/cropped-arkfav-1.png" }` in `app/layout.tsx`; old `app/favicon.ico` renamed to `app/favicon.ico.bak` (it would add a second icon link; rename back to undo).
 - `FloatingStockistBanner.tsx`: dark/green card replaced by a white rounded-full pill with theme tokens (`border-border`, `bg-primary/10` pin, `bg-primary` arrow, `text-ink-dark`/`text-muted`, round close button). WP banner bg/color settings no longer used for colours (text, position, exclude ids still from WP). Checked on localhost desktop; mobile not checked.
@@ -495,13 +533,3 @@
 - `BolusRange` has new `only` prop (explicit list, ordered). Flash/Nopa page and Udder-Vital use it.
 - `products.ts` bolus hrefs now point to real product pages `/product/<slug>/` (calcium-bolus, biotin-hoof-bolus, flash-bolus, nopa-bolus, udder-vital-bolus). The hardcoded pages (`/calcium-bolus`, `/biotin-hoof-bolus`, `/udder-vital-bolus`, `/flash-bolus-and-nopa-bolus`) still exist but no card links to them. Delete them only if user confirms.
 - User to-do: check pages in browser (not verified), commit.
-
-### 2026-12-07 (update 65) — Contact form now submits into WPForms (form id 2103)
-- Next: `ContactForm` (client) -> `POST /api/contact` (`app/api/contact/route.ts`, honeypot `website`, validation) -> `src/lib/submitContact.ts` -> WP `POST /wp-json/ark-headless/v1/wpforms-submit`. Mailto fallback removed. New `ui/Spinner.tsx`, `types/contactForm.ts`.
-- WP (ark-headless, local copy): NEW `includes/rest-wpforms.php` + one `require_once` in `ark-headless.php`. Calls WPForms' own `process()` so WPForms sends its notification mail and stores the entry. Fields matched by type/label (no field IDs needed). Allowed forms filter default `[2103]`.
-- Finding: WPForms Lite 2.0.5.2 does not show entries in admin (Pro feature); Lite only keeps a hidden "entry backup". Entries visible in admin need WPForms Pro.
-- NOT verified: live end-to-end (plugin must be uploaded first). Form 2103 does not exist on the local WP.
-- User to-do: re-upload `ark-headless` (rest-wpforms.php + ark-headless.php) live; in WPForms 2103 > Settings > Notifications set Send To + From; test submit.
-- Fix: checkbox must be submitted as choice label (or value if show_values), not choice key (error "selected option is invalid"). Re-upload rest-wpforms.php again.
-- Fix 2: bypass WPForms direct-POST check (filter wpforms_process_anti_spam_direct_post_bypass) in rest-wpforms.php; re-upload again.
-- Fix 3: bypass WPForms time-limit check (filter wpforms_process_time_limit_check_bypass) in rest-wpforms.php; re-upload again.

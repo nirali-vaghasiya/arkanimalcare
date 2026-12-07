@@ -1,8 +1,8 @@
 // app/product-category/[slug]/page.tsx
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getSeoMetadata } from "@/lib/seoMetadata";
-import { getSeo } from "@/lib/queries/seo";
+import { seoToMetadata } from "@/lib/seoMetadata";
+import { DEFAULT_SORT } from "@/lib/productSort";
 import JsonLd from "@/components/seo/JsonLd";
 import { notFound } from "next/navigation";
 import ProductsPageHero from "@/components/shop/ProductsPageHero";
@@ -15,7 +15,7 @@ import { getCategoryPage } from "@/lib/queries/products";
 async function ProductCategoryContent({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const view = parseListing(await searchParams);
   const { slug } = await params;
-  const [{ group: category, filters }, seo] = await Promise.all([getCategoryPage(slug, view.sort), getSeo("productCategory", slug)]);
+  const { group: category, filters, seo } = await getCategoryPage(slug, view.sort);
   if (!category) notFound();
 
   return (
@@ -42,7 +42,8 @@ async function ProductCategoryContent({ params, searchParams }: { params: Promis
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  return getSeoMetadata("productCategory", (await params).slug);
+  // default sort = the entry a plain visit already cached, so metadata costs no extra WP call
+  return seoToMetadata((await getCategoryPage((await params).slug, DEFAULT_SORT)).seo);
 }
 
 // sort / display / page come from the URL, so this part renders per request inside Suspense; the cached query still serves repeats

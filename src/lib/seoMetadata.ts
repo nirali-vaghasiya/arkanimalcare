@@ -1,7 +1,7 @@
 // src/lib/seoMetadata.ts
 import type { Metadata } from "next";
 import { getSeo } from "@/lib/queries/seo";
-import type { SeoSource, WPSeo } from "@/types/seo";
+import type { SeoSource, WPSeo, WPSeoImage } from "@/types/seo";
 
 // Yoast gives WP-domain URLs; Next serves its own domain, so only the path is kept
 function toPath(url: string | null): string | undefined {
@@ -15,32 +15,62 @@ function toPath(url: string | null): string | undefined {
   }
 }
 
+// WP social tags use the plain page title ("AMINOFEED"), while <title> carries the " - Site" suffix
+function plainTitle(title: string, siteName: string | null): string {
+  if (!siteName) return title;
+  const suffix = ` - ${siteName}`;
+  return title.endsWith(suffix) ? title.slice(0, -suffix.length) : title;
+}
+
+const toImage = (img: WPSeoImage | null) =>
+  img
+    ? {
+        url: img.sourceUrl,
+        ...(img.altText ? { alt: img.altText } : {}),
+        ...(img.mediaDetails ? { width: img.mediaDetails.width, height: img.mediaDetails.height } : {}),
+      }
+    : undefined;
+
 export function seoToMetadata(seo: WPSeo | null, fallback: Metadata = {}): Metadata {
   if (!seo?.title) return fallback;
-  const description = seo.metaDesc || (typeof fallback.description === "string" ? fallback.description : undefined);
-  const ogImage = seo.opengraphImage?.sourceUrl;
-  const twImage = seo.twitterImage?.sourceUrl ?? ogImage;
   const canonical = toPath(seo.canonical);
+  const socialTitle = plainTitle(seo.opengraphTitle || seo.title, seo.opengraphSiteName);
+  const socialDesc = seo.opengraphDescription || undefined;
+  const ogImage = toImage(seo.opengraphImage);
+  const twImage = toImage(seo.twitterImage) ?? ogImage;
+  const isArticle = seo.opengraphType === "article";
 
   return {
     title: { absolute: seo.title },
-    // undefined keys are left out so the layout's default description still applies
-    ...(description ? { description } : {}),
+    // WP prints no meta description when Yoast has none, so none is printed here either
+    description: seo.metaDesc || null,
     alternates: canonical ? { canonical } : undefined,
-    robots: { index: seo.metaRobotsNoindex !== "noindex", follow: seo.metaRobotsNofollow !== "nofollow" },
+    robots: {
+      index: seo.metaRobotsNoindex !== "noindex",
+      follow: seo.metaRobotsNofollow !== "nofollow",
+      "max-snippet": -1,
+      "max-image-preview": "large",
+      "max-video-preview": -1,
+    },
     openGraph: {
-      title: seo.opengraphTitle || seo.title,
-      description: seo.opengraphDescription || description,
+      title: socialTitle,
+      description: socialDesc,
       url: canonical,
-      type: seo.opengraphType === "article" ? "article" : "website",
-      images: ogImage ? [{ url: ogImage }] : undefined,
+      siteName: seo.opengraphSiteName || undefined,
+      images: ogImage ? [ogImage] : undefined,
+      ...(isArticle
+        ? { type: "article" as const, ...(seo.opengraphModifiedTime ? { modifiedTime: seo.opengraphModifiedTime } : {}) }
+        : { type: "website" as const }),
     },
     twitter: {
-      card: twImage ? "summary_large_image" : "summary",
-      title: seo.twitterTitle || seo.opengraphTitle || seo.title,
-      description: seo.twitterDescription || seo.opengraphDescription || description,
+      card: "summary", // same as WP (Enfold theme)
+      title: seo.twitterTitle || socialTitle,
+      description: seo.twitterDescription || socialDesc,
       images: twImage ? [twImage] : undefined,
     },
+    other: seo.readingTime
+      ? { "twitter:label1": "Estimated reading time", "twitter:data1": `${seo.readingTime} minutes` }
+      : undefined,
   };
 }
 

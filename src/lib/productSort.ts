@@ -47,6 +47,9 @@ export function parseSort(params: { product_order?: string | string[]; product_s
   return { key, dir: given === "desc" || given === "asc" ? given : defaultDir(key) };
 }
 
+// sort of a plain visit (no URL params); metadata uses it so it shares the page's cached entry
+export const DEFAULT_SORT: SortChoice = { key: "default", dir: "asc" };
+
 export function toGraphQLOrderby(s: SortChoice): { field: string; order: "ASC" | "DESC" }[] | null {
   // WooCommerce "Default sorting (custom ordering + name)": menu order, ties broken by name; only "Custom" can be reversed
   if (s.key === "default" || s.key === "menu_order") {

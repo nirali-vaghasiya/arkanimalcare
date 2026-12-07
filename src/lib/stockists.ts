@@ -1,6 +1,7 @@
 // src/lib/stockists.ts
 import { cacheLife, cacheTag } from "next/cache";
 import { stockistTags } from "@/lib/cacheTags";
+import { getSite } from "@/lib/queries/site";
 import type { StockistSettings } from "@/types/stockist";
 
 const WP_URL = process.env.NEXT_PUBLIC_WP_URL as string;
@@ -20,6 +21,9 @@ async function fetchSettingsCached(): Promise<StockistSettings> {
 }
 
 export async function getStockistSettings(): Promise<StockistSettings | null> {
+  // normally bundled in the single site query; own REST fetch only until the plugin field is live
+  const bundled = (await getSite()).globals?.stockist;
+  if (bundled) return bundled;
   try {
     return await fetchSettingsCached();
   } catch {

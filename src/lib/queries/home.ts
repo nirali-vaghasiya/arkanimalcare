@@ -1,13 +1,13 @@
 // src/lib/queries/home.ts
-import { fetchGraphQL } from "@/lib/graphql-client";
+import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
+import { fetchAcfPage } from "@/lib/queries/acfPage";
+import { pageTags } from "@/lib/cacheTags";
 import type { HomeAcf } from "@/types/home";
 
 const LINK = "{ url title target }";
 
-const HOME_QUERY = `
-  query HomePage {
-    page(id: "/", idType: URI) {
-      homePageAcfHeadless {
+const FIELDS = `
         heroEyebrow heroHeadingLine1 heroHeadingHighlight heroText
         heroButton1 ${LINK}
         heroButton2 ${LINK}
@@ -22,13 +22,15 @@ const HOME_QUERY = `
         storiesEyebrow storiesHeading storiesText storiesLink ${LINK}
         storiesQuotes { quoteText quoteAuthor quoteProduct }
         keepInTouchIcon keepInTouchTitle keepInTouchDescription keepInTouchLink ${LINK}
-      }
-    }
-  }
-`;
+      `;
 
-// one call for the whole home page — all ACF fields of the Home page
-export async function getHomeAcf(): Promise<HomeAcf | null> {
-  const data = await fetchGraphQL<{ page: { homePageAcfHeadless: HomeAcf | null } | null }>(HOME_QUERY);
-  return data.page?.homePageAcfHeadless ?? null;
+async function load() {
+  "use cache";
+  cacheTag(...pageTags("home"));
+  cacheLife("weeks");
+
+  return fetchAcfPage<HomeAcf>("/", "homePageAcfHeadless", FIELDS);
 }
+
+// cache() = metadata + page body in one render share this result; one WP call carries ACF + seo
+export const getHomePage = cache(load);

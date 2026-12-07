@@ -3,6 +3,7 @@
 // Banner Visibility "Show Banner" in WP admin => shown here; "Hide Banner" (or empty text) => null.
 import { cacheLife, cacheTag } from "next/cache";
 import { bannerTags } from "@/lib/cacheTags";
+import { getSite } from "@/lib/queries/site";
 
 const WP_URL = process.env.NEXT_PUBLIC_WP_URL as string;
 
@@ -18,7 +19,7 @@ export interface BannerData {
 async function fetchBannerCached(): Promise<BannerData> {
   "use cache";
   cacheTag(...bannerTags());
-  cacheLife("hours");
+  cacheLife("weeks");
 
   const res = await fetch(`${WP_URL}/wp-json/ark-headless/v1/banner-settings`);
   if (!res.ok) throw new Error(`Banner settings failed: ${res.status}`);
@@ -27,7 +28,7 @@ async function fetchBannerCached(): Promise<BannerData> {
 
 export async function getBanner(): Promise<BannerData | null> {
   try {
-    const b = await fetchBannerCached();
+    const b = (await getSite()).globals?.banner ?? (await fetchBannerCached());
     return b.visible && b.text ? b : null;
   } catch {
     return null;

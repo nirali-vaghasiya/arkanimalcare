@@ -4,9 +4,14 @@ import { fetchGraphQL } from "@/lib/graphql-client";
 import { TAG_ALL } from "@/lib/cacheTags";
 import type { SeoSource, WPSeo } from "@/types/seo";
 
-const SEO_FIELDS = `seo { title metaDesc canonical metaRobotsNoindex metaRobotsNofollow
-  opengraphTitle opengraphDescription opengraphType opengraphImage { sourceUrl }
-  twitterTitle twitterDescription twitterImage { sourceUrl } schema { raw } }`;
+const seoFields = (reading: string) => `seo { title metaDesc canonical metaRobotsNoindex metaRobotsNofollow
+  opengraphTitle opengraphDescription opengraphType opengraphSiteName opengraphModifiedTime ${reading}
+  opengraphImage { sourceUrl altText mediaDetails { width height } }
+  twitterTitle twitterDescription twitterImage { sourceUrl altText } schema { raw } }`;
+
+export const SEO_FIELDS = seoFields("readingTime");
+// taxonomy seo (category/brand) has no readingTime in WPGraphQL; asking for it fails the whole query
+export const SEO_FIELDS_TAXONOMY = seoFields("");
 
 // Fixed map: the query text is never built from user input
 const ROOT: Record<SeoSource, { field: string; idType: "URI" | "SLUG" }> = {
@@ -29,11 +34,12 @@ async function loadSeo(source: SeoSource, id: string): Promise<WPSeo | null> {
   "use cache";
   const tags = [TAG_ALL, "seo", `${TAG_FAMILY[source]}:${id.replace(/\//g, "") || "home"}`];
   cacheTag(...tags);
-  cacheLife("hours");
+  cacheLife("weeks");
 
   const { field, idType } = ROOT[source];
-  const query = `query Seo($id: ID!) { ${field}(id: $id, idType: ${idType}) { ${SEO_FIELDS} } }`;
-  const data = await fetchGraphQL<Record<string, { seo: WPSeo | null } | null>>(query, { id }, tags);
+  const fields = source === "productCategory" || source === "productBrand" ? SEO_FIELDS_TAXONOMY : SEO_FIELDS;
+  const query = `query Seo($id: ID!) { ${field}(id: $id, idType: ${idType}) { ${fields} } }`;
+  const data = await fetchGraphQL<Record<string, { seo: WPSeo | null } | null>>(query, { id });
   return data[field]?.seo ?? null;
 }
 

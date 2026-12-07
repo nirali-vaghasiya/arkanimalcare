@@ -1,21 +1,20 @@
 // app/[slug]/page.tsx
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getSeoMetadata } from "@/lib/seoMetadata";
-import { getSeo } from "@/lib/queries/seo";
+import { seoToMetadata } from "@/lib/seoMetadata";
 import JsonLd from "@/components/seo/JsonLd";
 import NewsPostContent from "@/components/news/NewsPostContent";
 import TeamCTA from "@/components/layout/TeamCTA";
 import { getPostPage } from "@/lib/queries/posts";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  return getSeoMetadata("post", (await params).slug);
+  return seoToMetadata((await getPostPage((await params).slug)).seo);
 }
 
-// dynamic single news/blog post page — any WP post slug, one REST call + one for "more from Ark"
+// dynamic single news/blog post page — any WP post slug, one REST call (post, "more from Ark" and Yoast seo together)
 export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [{ post, others: otherPosts }, seo] = await Promise.all([getPostPage(slug), getSeo("post", slug)]);
+  const { post, others: otherPosts, seo } = await getPostPage(slug);
 
   if (!post) notFound();
 

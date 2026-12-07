@@ -4,6 +4,7 @@
 // if WP is unreachable or Enfold cookie consent is off, getCookieData() returns null and the banner is not shown.
 import { cacheLife, cacheTag } from "next/cache";
 import { cookieTags } from "@/lib/cacheTags";
+import { getSite } from "@/lib/queries/site";
 import type { CookieData, CookiePart, CookieSection, CookieSettingsRaw, CookieToggleId } from "@/types/cookie";
 
 const WP_URL = process.env.NEXT_PUBLIC_WP_URL as string;
@@ -55,7 +56,7 @@ function toParts(raw: string): CookiePart[] {
 export async function getCookieData(): Promise<CookieData | null> {
   let raw: CookieSettingsRaw;
   try {
-    raw = await fetchRawCached();
+    raw = (await getSite()).globals?.cookie ?? (await fetchRawCached());
   } catch {
     return null;
   }

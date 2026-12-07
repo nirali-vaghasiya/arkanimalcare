@@ -1,11 +1,11 @@
 // app/contact-us/page.tsx
 import type { Metadata } from "next";
-import PageJsonLd from "@/components/seo/PageJsonLd";
-import { pageSeo } from "@/lib/seoMetadata";
+import JsonLd from "@/components/seo/JsonLd";
+import { seoToMetadata } from "@/lib/seoMetadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ContactForm from "@/components/contact/ContactForm";
-import { getContactAcf } from "@/lib/queries/contact";
+import { getContactPage } from "@/lib/queries/contact";
 import type { ContactAcf } from "@/types/contact";
 
 const fallback: Metadata = {
@@ -13,7 +13,7 @@ const fallback: Metadata = {
   description: "Questions about a product or finding a local stockist? We welcome your enquiries.",
 };
 
-export const generateMetadata = () => pageSeo("/contact-us/", fallback);
+export const generateMetadata = async () => seoToMetadata((await getContactPage()).seo, fallback);
 
 const phoneIcon = <path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z" />;
 
@@ -69,13 +69,13 @@ function buildDetails(acf: ContactAcf) {
 }
 
 export default async function ContactPage() {
-  const acf = await getContactAcf();
+  const { acf, seo } = await getContactPage();
   if (!acf) notFound();
   const details = buildDetails(acf);
 
   return (
     <main>
-      <PageJsonLd uri="/contact-us/" />
+      <JsonLd seo={seo} />
       {/* Hero */}
       <section className="bg-warm">
         <div className="mx-auto max-w-[1460px] px-4 py-10 sm:px-6 md:py-12 lg:px-8">
