@@ -4,7 +4,7 @@ import { fetchWPRest } from "@/lib/wpRest";
 import { fetchGraphQL } from "@/lib/graphql-client";
 import { productTags } from "@/lib/cacheTags";
 import { sortById, toGraphQLOrderby, type SortChoice } from "@/lib/productSort";
-import type { WCProduct } from "@/types/product";
+import type { ProductDocuments, WCProduct } from "@/types/product";
 import type { FilterPill, ListProduct, ListingGroup } from "@/types/productListing";
 
 // Card fields only (H4.1). Same shape for category, brand and the all-products grid
@@ -57,7 +57,7 @@ export async function getAllProductsPage(sort: SortChoice) {
 
   const data = await fetchGraphQL<{
     page: { ourProductsAcfHeadless: (FilterAcf & { gridCategory: Nodes<{ products: Nodes<ListProduct> }> }) | null } | null;
-  }>(ALL_QUERY, { orderby: toGraphQLOrderby(sort) });
+  }>(ALL_QUERY, { orderby: toGraphQLOrderby(sort) }, productTags("page:our-products", "categories", "brands"));
   const acf = data.page?.ourProductsAcfHeadless;
   const products = sortById((acf?.gridCategory?.nodes ?? []).flatMap((c) => c.products?.nodes ?? []), sort);
   return { products, filters: toPills(acf) };
@@ -71,6 +71,7 @@ export async function getCategoryPage(slug: string, sort: SortChoice) {
   const data = await fetchGraphQL<{ productCategory: Group | null; page: { ourProductsAcfHeadless: FilterAcf | null } | null }>(
     CATEGORY_QUERY,
     { slug, orderby: toGraphQLOrderby(sort) },
+    productTags(`category:${slug}`, "categories", "brands"),
   );
   return { group: toGroup(data.productCategory, sort), filters: toPills(data.page?.ourProductsAcfHeadless) };
 }
@@ -83,6 +84,7 @@ export async function getBrandPage(slug: string, sort: SortChoice) {
   const data = await fetchGraphQL<{ productBrand: Group | null; page: { ourProductsAcfHeadless: FilterAcf | null } | null }>(
     BRAND_QUERY,
     { slug, orderby: toGraphQLOrderby(sort) },
+    productTags(`brand:${slug}`, "categories", "brands"),
   );
   return { group: toGroup(data.productBrand, sort), filters: toPills(data.page?.ourProductsAcfHeadless) };
 }
@@ -94,10 +96,18 @@ export async function getProductPage(slug: string) {
   cacheLife("hours");
 
   const [product] = await fetchWPRest<WCProduct[]>(`/wc/store/v1/products?slug=${slug}`);
-  if (!product) return { product: null, related: [] as WCProduct[] };
+  if (!product) return { product: null, related: [] as WCProduct[], documents: null as ProductDocuments | null };
+  // optional — endpoint missing/failing must not break the product page
+  const documents = await fetchWPRest<ProductDocuments>(`/ark-headless/v1/product-documents?slug=${slug}`).catch(() => null);
+  // some products keep their description in Avia builder shortcodes (e.g. testimonials) — the Store API returns it empty,
+  // but wp/v2 content.rendered has the rendered HTML
+  if (!product.description?.trim()) {
+    const [post] = await fetchWPRest<{ content: { rendered: string } }[]>(`/wp/v2/product?slug=${slug}&_fields=content`).catch(() => []);
+    product.description = post?.content.rendered ?? "";
+  }
   const firstCategory = product.categories[0]?.slug;
   const related = firstCategory
     ? await fetchWPRest<WCProduct[]>(`/wc/store/v1/products?category=${firstCategory}&per_page=5&exclude[]=${product.id}&_fields=name,slug,images`)
     : [];
-  return { product, related };
+  return { product, related, documents };
 }

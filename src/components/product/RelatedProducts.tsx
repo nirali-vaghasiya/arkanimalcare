@@ -1,6 +1,5 @@
 // src/components/product/RelatedProducts.tsx
-import Image from "next/image";
-import Link from "next/link";
+import ProductCard from "@/components/shop/ProductCard";
 import type { WCProduct } from "@/types/product";
 
 interface RelatedProductsProps {
@@ -14,22 +13,19 @@ export default function RelatedProducts({ currentSlug, items }: RelatedProductsP
   if (related.length === 0) return null;
 
   return (
-    <section className="mx-auto max-w-[1460px] px-6 py-10 md:py-14">
+    <section className="mx-auto max-w-[1460px] px-6 pb-10 pt-4 md:pb-14">
       <h2 className="text-xl font-semibold text-ink-dark">Related products</h2>
-      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {related.map((p) => (
-          <Link
+      <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {related.map((p, i) => (
+          <ProductCard
             key={p.slug}
+            index={i}
+            name={p.name}
+            text="Practical support from the Ark range — find out more about this product."
+            cta="Discover product"
             href={`/product/${p.slug}/`}
-            className="group flex flex-col items-center gap-3 rounded-2xl bg-bg-alt p-4 text-center transition-shadow hover:shadow-md"
-          >
-            <div className="relative h-24 w-full">
-              {p.images[0] && (
-                <Image src={p.images[0].src} alt={p.images[0].alt || p.name} fill sizes="150px" className="object-contain" />
-              )}
-            </div>
-            <span className="text-sm font-semibold text-ink-dark group-hover:text-primary">{p.name}</span>
-          </Link>
+            src={p.images[0]?.src ?? ""}
+          />
         ))}
       </div>
     </section>

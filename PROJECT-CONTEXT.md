@@ -29,6 +29,10 @@
 
 ## Log
 
+### 2026-12-07 (update 60) — WP snippet "Ark — Sitewide Page Design Refresh": decision notes
+- It only styles the WP Enfold frontend (hero, CTA, grids, pills); Next.js reads WP via REST/GraphQL only, so it has no effect on Next. Once the domain points to Next, the snippet can be removed: deactivate first (do not delete), check WP front, Next site and `/our-team/`, then delete (keep a copy of the code). Needs the user in WP admin; Claude has not touched it (rule 0.5).
+- Still needed WP-side for Next (unrelated to the snippet): team page id 1065 keeps its Enfold structure (parsed by `parseTeamPage`); Staldren featured media 539 is not public in REST (Yoast og_image fallback used); old URL redirects (`/stockists/`, `/distributeurs/`) still undecided.
+
 ### 2026-12-07 (update 59) — Mobile fix for post content + 404 page
 - `app/wp-content.css` (`.prose`): tables scroll inside the article (WP quote table was widening the page to 680px), images/video/iframe max-width 100%, `overflow-wrap:anywhere`. `PostShare` grid is 3x3 on mobile, 9 in a row from `sm`.
 - New `app/not-found.tsx`: hero ("Let’s get you back on track."), Explore our products + Contact the team buttons, TeamCTA. Used by unknown URLs and every `notFound()`. Dev returns HTTP 200 for it (cacheComponents streaming); production status and mobile layout not checked.
@@ -428,3 +432,17 @@
 - Plugin (local `ark-headless`, file `includes/rest-slp.php`): NEW `GET /ark-headless/v1/slp-geocode?q=&region=` uses SLP's own `SLP_Google` + its server key, cached 30 days per query. `src/lib/slp.ts` calls it first, falls back to OSM if 404/failed. NOT verified against live (needs re-upload; local WP URL not reachable from here). Needs a working Google server key in SLP settings.
 - User to-do: re-upload `rest-slp.php` to live, test `.../wp-json/ark-headless/v1/slp-geocode?q=Ireland`, then clear cache (`/api/revalidate?...&tag=stockists`).
 - 2026-12-04: user confirmed `/stockists` results now match the WP page after live `slp-geocode` upload + cache clear. Both locators (KG `/find-your-nearest-stockist`, SLP `/stockists`) considered done. Left: French `/distributeurs/`, redirects of old WP URLs, `REVALIDATE_SECRET` in Vercel.
+
+### 2026-12-07 — Single product page (`/product/[slug]`, default layout)
+- `ProductDefaultPage`: "Description" is now a tab (`ProductTabs.tsx`, client); WP description tables restyled (flex rows, red header). Order: tabs -> Related products -> TeamCTA. Related products reuse the shared `ProductCard` (same as Our Products).
+- "Find stockists in your area" button (-> `/stockists/`) exists in WP only as an `[av_button]` shortcode in the short description of 7 products; the REST API strips it, so `STOCKIST_BUTTON_SLUGS` in `ProductDefaultPage.tsx` re-adds it. Add a slug there when WP gets the button on another product.
+- Empty Store API `description` (Avia builder content, e.g. nopa-bolus testimonial) falls back to `wp/v2/product` `content.rendered` (`getProductPage` in `queries/products.ts`).
+- Product Documents (WooCommerce Product Documents plugin, e.g. pro-cud "Procud Flyer"): new endpoint `GET /wp-json/ark-headless/v1/product-documents?slug=` in `ark-headless/includes/rest-product-documents.php` (reads `_wc_product_documents*` meta). Next renders it under the short description; PDF links are made relative and `next.config.mjs` rewrites `/wp-content/uploads/*` to WP. Template-based product pages don't show documents yet.
+- User to-dos: restart dev server after `next.config.mjs` change; keep `ark-headless` uploaded on live; clear cache with `/api/revalidate?...&tag=product:<slug>` when WP product data changes.
+
+### 2026-12-07 (update 2) — cache clear bug: listing didn't refresh
+- `/api/revalidate?tag=products` cleared only the "use cache" entry; `fetchGraphQL` has its own 1-week fetch cache with no tags, so listings (GraphQL) kept old titles while product detail (REST, uncached fetch) updated.
+- Fix: `fetchGraphQL(query, vars, tags?)` now accepts fetch-cache tags; `products.ts` (all/category/brand) and `productTemplate.ts` pass the same `productTags(...)` as their `cacheTag`. Rule: any new GraphQL call inside a "use cache" function must pass the same tags.
+- Clear examples: `tag=product:<slug>,page:our-products` (one product + listing), `category:<slug>`, `brand:<slug>`, `products`, `all`. Don't use `path=` from Git Bash (path mangling).
+- Still untagged (1-week fetch cache, NOT cleared by `tag=all`): header, footer, menu, home, about, privacy, terms, christmas queries. Make them taggable if needed.
+- User to-do: use a separate REVALIDATE_SECRET on Vercel (local one was shared in chat).

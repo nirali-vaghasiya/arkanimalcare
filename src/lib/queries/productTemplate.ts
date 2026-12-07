@@ -18,7 +18,7 @@ async function loadTemplateMeta(slug: string): Promise<MetaItem[]> {
   const data = await fetchGraphQL<{ product: { metaData: MetaItem[] } | null }>(TEMPLATE_QUERY, {
     slug,
     keys: TEMPLATE_META_KEYS,
-  });
+  }, productTags(`product:${slug}`));
   return data.product?.metaData ?? [];
 }
 

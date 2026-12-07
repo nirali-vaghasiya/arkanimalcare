@@ -8,9 +8,9 @@ import ProductTemplatePage from "@/components/product/template/ProductTemplatePa
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   // two independent cached calls, run in parallel: REST product + GraphQL template fields
-  const [{ product, related }, template] = await Promise.all([getProductPage(slug), getProductTemplate(slug)]);
+  const [{ product, related, documents }, template] = await Promise.all([getProductPage(slug), getProductTemplate(slug)]);
 
   if (!product) notFound();
   if (template) return <ProductTemplatePage product={product} related={related} template={template} />;
-  return <ProductDefaultPage product={product} related={related} />;
+  return <ProductDefaultPage product={product} related={related} documents={documents} />;
 }

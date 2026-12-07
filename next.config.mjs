@@ -21,6 +21,15 @@ const nextConfig = {
       },
     ],
   },
+  // serve WP uploads (PDF flyers etc.) from the Next domain: /wp-content/uploads/... is proxied to WordPress
+  async rewrites() {
+    return [
+      {
+        source: "/wp-content/uploads/:path*",
+        destination: `${process.env.NEXT_PUBLIC_WP_URL}/wp-content/uploads/:path*`,
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {
