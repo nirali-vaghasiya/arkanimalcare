@@ -29,13 +29,78 @@
 
 ## Log
 
+### 2026-12-07 (update 60) — WP snippet "Ark — Sitewide Page Design Refresh": decision notes
+- It only styles the WP Enfold frontend (hero, CTA, grids, pills); Next.js reads WP via REST/GraphQL only, so it has no effect on Next. Once the domain points to Next, the snippet can be removed: deactivate first (do not delete), check WP front, Next site and `/our-team/`, then delete (keep a copy of the code). Needs the user in WP admin; Claude has not touched it (rule 0.5).
+- Still needed WP-side for Next (unrelated to the snippet): team page id 1065 keeps its Enfold structure (parsed by `parseTeamPage`); Staldren featured media 539 is not public in REST (Yoast og_image fallback used); old URL redirects (`/stockists/`, `/distributeurs/`) still undecided.
+
+### 2026-12-07 (update 59) — Mobile fix for post content + 404 page
+- `app/wp-content.css` (`.prose`): tables scroll inside the article (WP quote table was widening the page to 680px), images/video/iframe max-width 100%, `overflow-wrap:anywhere`. `PostShare` grid is 3x3 on mobile, 9 in a row from `sm`.
+- New `app/not-found.tsx`: hero ("Let’s get you back on track."), Explore our products + Contact the team buttons, TeamCTA. Used by unknown URLs and every `notFound()`. Dev returns HTTP 200 for it (cacheComponents streaming); production status and mobile layout not checked.
+- Snippet gap check (latest): not built on purpose/yet = WP category archive (`/category/...` 404) and a search page.
+
+### 2026-12-07 (update 58) — Share links got a full URL
+- Bug: `PostShare` built links from `NEXT_PUBLIC_SITE_URL` (not set) so Facebook got `u=/staldren/`. Now a client component taking `path`; origin = `window.location.origin` after mount (env var used only as the first value). Facebook link also adds `&t=<title>` like WP. Verified on localhost. Caveat: with JS off the link has no origin.
+
+### 2026-12-07 (update 57) — Single post: container + WP share row
+- Hero, featured image, body and share now sit in the same `max-w-[1460px]` container as header/CTA (left-aligned; text column `max-w-4xl`). Before, hero/body were centered at `max-w-4xl` and misaligned with the rest.
+- `PostShare`: all 9 WP networks (Facebook, X, WhatsApp, Pinterest, LinkedIn, Tumblr, VK, Reddit, Email) as plain links in a boxed row; glyph letters instead of brand icons (add an icon lib if exact icons are wanted).
+- Known, not fixed: header stockist button overflows ~14px at 1024px width (horizontal scroll). Mobile width of the post page not checked.
+
+### 2026-12-07 (update 56) — News fixes: English only, image fallback, single post page
+- `/news`: only English posts (`isEnglishPost` drops Polylang `/fr/` links; REST `lang` param is ignored). Card/post image falls back to Yoast `og_image` when REST featured media is not public (Staldren, Derbymed).
+- Single post: breadcrumb Home / News (no duplicate), "min read" removed, meta = date / in category / by author (author from `yoast_head_json.author`; REST users endpoint is 401). Featured image shown above text unless the content already contains it. Added `PostShare` (Share this entry links). Hero width = body width (max-w-4xl).
+
+### 2026-12-07 (update 55) — News card excerpt + Team page
+- `NewsCard`: excerpt (WP post excerpt, 140 chars) + "Read the story →" link text (grid + More from Ark). New `/our-team/` route: WP page `our-team` (id 1065, Enfold) parsed by `lib/parseTeamPage.ts` via `queries/team.ts` (cached weekly, tag `page:our-team`), `TeamMemberCard`, loading.tsx. Parser depends on Enfold markup; if WP page structure changes it shows 404. tsc clean, both pages 200.
+
+### 2026-12-07 (update 54) — Listing toolbar links keep the scroll position
+- Sort by / Display options, the asc/desc arrow and the pagination numbers now use `<Link scroll={false}>` (`ToolbarMenu`, `ProductSortBar`, `ProductPagination`), so changing sort/display/page no longer jumps to the top of the page. Side effect: after going to page 2 the user stays at the same scroll depth.
+- Not verified in the browser (curl/tsc only).
+
+### 2026-12-07 (update 53) — Sort by now matches WP Enfold exactly (all 10 options)
+- Options/order as WP: Default, Custom, Name, Price, Date, Popularity, Average rating, Relevance, Random, Product ID. `lib/productSort.ts` is the single source (labels, default direction, GraphQL mapping, href builder).
+- Verified against live WP pages (`?product_order=..&avia_extended_shop_select=yes`): WP relevance outside a search = newest first, so Relevance -> GraphQL DATE. Direction defaults: date / id / relevance start DESC, name / price / custom start ASC; popularity, rating, random, default have no asc/desc arrow. Custom reversed = [MENU_ORDER DESC, NAME DESC] (before this fix the arrow did nothing).
+- Random = JS shuffle per request; `ListingBody` is async and calls `await connection()` first (Math.random while prerendering gave a "Blocking Route" error). Known limit: with Display < total, page 2 reshuffles (WP uses a session seed).
+- `ToolbarMenu`: the list sits in a wrapper with `pt-2` so there is no dead hover gap between button and list (menu used to close when the mouse moved down fast).
+- Backend: nothing needed.
+
+### 2026-12-07 (update 52) — Listing page layout, display/pagination, WP default order
+- Category/brand pages: hero = text left + category image right (WP term thumbnail via `image { sourceUrl altText }`, same single GraphQL call), then tabs, then category image banner, then Sort by + Display, grid, pagination. No image (brands, Bolus) = text-only hero, no banner, sort sits on the tabs row. Components: `ListingBody`, `CategoryBanner`, `ToolbarMenu` (client, state-driven open/close), `ProductSortBar` (Sort by + asc/desc + Display), `ProductPagination`.
+- Display = 15/30/45 per page via `?product_count=`, page via `?paged=` (sliced in JS from the 100 fetched; `listingHref` in `lib/productSort.ts` keeps params together). `/our-products_en` has NO Display dropdown and shows all 29 on one page (matches WP); Sort by stays.
+- Default order = WooCommerce "Default sorting (custom ordering + name)": GraphQL `orderby [MENU_ORDER ASC, NAME ASC]` for Default and Custom. Verified identical to WP for All, Cattle, Horses, Bolus. If the WP setting changes, update `toGraphQLOrderby` and clear cache.
+- Backend: nothing new. Category images come from WP product category thumbnails (Cattle, Sheep, Pig, Horses, Hygiene have one).
+
+### 2026-12-07 (update 51) — "Sort by" on product listings (same URL params as WP Enfold)
+- `?product_order=&product_sort=` read in the 3 listing pages (now Suspense + searchParams; one GraphQL call per sort, cached per args). Options in `lib/productSort.ts` (Default, Custom, Name, Price, Date, Popularity, Rating, Product ID); Relevance/Random left out on purpose. UI: `components/shop/ProductSortBar.tsx` (links, CSS dropdown, asc/desc toggle). WP side: nothing needed.
+
+### 2026-12-07 (update 50) — Product listing pages moved to ONE WPGraphQL call each (ACF-driven pills + grid)
+- `queries/products.ts`: getAllProductsPage/getCategoryPage/getBrandPage = one GraphQL request (filters + products). Types in `types/productListing.ts`. Category/brand use `where:{visibility: CATALOG}` so counts match WP archives; All page shows every product of the ACF "gridCategory". Product detail + related still REST.
+- Needs ACF group on page 657 (Our Products_en), GraphQL field name `ourProductsAcfHeadless`: `filterCategories` (taxonomy product_cat, multiple), `filterBrands` (taxonomy product_brand, multiple), `gridCategory` (taxonomy product_cat, single). Until created, these 3 listing pages error. No WP plugin code needed.
+
+
+### 2026-12-07 (update 49) — Product page template restored via GraphQL (admin "Ark Product Page Template")
+- `_arkpt_*` postmeta is NOT in REST (neither wc/store nor wp/v2), so only WPGraphQL `product(id: SLUG){ metaData(keysIn:[...]) }` can read it. `src/lib/queries/productTemplate.ts` (`use cache`, `cacheLife("hours")`, tag `product:<slug>`), `src/lib/graphql-client.ts` recreated (plain fetch, caching done by callers). Product + related stay REST.
+- `app/product/[slug]/page.tsx` runs `getProductPage` (REST) and `getProductTemplate` (GraphQL) in parallel. Template off (`_arkpt_enabled` != "1") or GraphQL failure (not cached) -> falls back to `ProductDefaultPage`.
+- New: `src/lib/parseProductTemplate.ts` (pure; quotes `“text” author` per line, protocol blocks split by blank line), `src/types/productTemplate.ts`, `src/components/product/template/` (`ProductTemplatePage`, `TemplateHero`, `TemplateInfo`, `TemplateTestimonials`, `TemplateTechnical`, `TemplateProtocol`, `TemplateVideo` [mp4 / YouTube / Vimeo]). Order: hero + 4-tab bar, info + infographic, farmer stories, technical accordions (native `<details>`), protocol, TeamCTA (`#meet-the-team`), "Find it near you", related.
+- Verified: `tsc` clean, `/product/arkguard-calf` 200, all section texts in HTML, hero screenshot OK, no console errors.
+- NOT done: `_arkpt_team` not rendered (empty on arkguard-calf); `loading.tsx` skeleton still the default layout; lower sections not pixel-compared with WP; only arkguard-calf checked. Edit a product in WP -> clear `tag=product:<slug>`.
+- WP snippet "Ark site design refresh" (PHP/CSS pasted by user) styles the WP theme only; it does not affect Next.js. Next.js hero/card/CTA already mirror its structure; hero style (pill eyebrow + squiggle) deliberately differs (updates 21/26/28). User not yet decided whether to match the snippet exactly.
+
+### 2026-12-07 (update 48) — Product API payload trimmed
+- Products were already all WooCommerce Store REST (no GraphQL). Added `_fields=name,slug,images` (+`categories`/`brands` on category/brand pages) to listing calls in `queries/products.ts`: all-products 285KB -> 118KB. Related products now `per_page=5&exclude[]=<id>` (was 100 products). Filter pills only `name,slug`. Product detail still full fields.
+- Cold load 3-5s (slow WP host), cached 0.15-0.4s. Cache unchanged (1h, tags). Dev returns HTTP 200 for unknown slugs (streaming with cacheComponents; page body is the 404) — not checked in a production build.
+
+
 ### 2026-12-04 (update 46) — Site-wide cache rework (all WP data from cache, 1 cached call per page)
 - Every WP read is now a `"use cache"` function; WordPress is hit only on a cache miss. `fetchWPRest(path)` in `src/lib/wpRest.ts` is a plain fetch (no revalidate arg). Profiles in `next.config.mjs`: `hours` = 1h (products, categories, brands), `weeks` = 7d (news, stockists, SLP, geocode). Failed fetches throw so they are never cached.
 - 1 cached call per page: `getAllProductsPage`, `getCategoryPage(slug)`, `getBrandPage(slug)`, `getProductPage(slug)` (product + related) in `queries/products.ts`; `getAllPosts`, `getPostPage(slug)` (post + "more news") in `queries/posts.ts`. Old multi-call helpers removed. Layout still calls `getStockistSettings` (cached, weekly).
 - Tags (`src/lib/cacheTags.ts`): every entry has `all` + family (`products`/`news`/`stockists`) + page tag (`product:<slug>`, `category:<slug>`, `brand:<slug>`, `post:<slug>`, `page:news`, `page:our-products`).
 - Clear URL: `/api/revalidate?secret=<REVALIDATE_SECRET>&tag=all` (everything) or `tag=products`, `tag=product:calf-saver,post:xyz` (comma list), optional `&path=/product/calf-saver`. Unknown tags give 400.
-- User to-do: RESTART the dev server (next.config changed; cacheLife profiles load only on start), set `REVALIDATE_SECRET` on Vercel. Not verified at runtime (dev server was already running on :3000, not restarted by me); only `tsc --noEmit` is clean. Home page + static pages have no WP fetch, so nothing to cache there.
+- User to-do: RESTART the dev server (next.config changed; cacheLife profiles load only on start), set `REVALIDATE_SECRET` on Vercel. Home page + static pages have no WP fetch, so nothing to cache there.
 - Cart is not built yet; when it is, it must stay uncached (no-store / client side).
+- Reload fix: Next dev bypasses `use cache` on a browser hard reload (`Cache-Control: no-cache`). Root `proxy.ts` strips `cache-control`/`pragma` from page requests, so reload keeps the cache (verified: 4-5s -> 0.23s). Production never did this.
+- Cache map (auto clear / page tag): `/our-products_en/` 1h `page:our-products`; `/product-category/<slug>/` 1h `category:<slug>`; `/brand/<slug>/` 1h `brand:<slug>`; `/product/<slug>/` 1h `product:<slug>`; `/news/` 1w `page:news`; `/<post>/` 1w `post:<slug>`; stockist pages, layout banner and `/stockists/` 1w, tag `stockists` only (no page tag). Family tags: `products`, `news`, `stockists`; `all` clears everything. Home and static pages have no WP fetch.
+- Runtime check done: pages 200, 2nd visit 0.1-0.45s, `tag=all` refetches then caches again, bad tag 400, no secret 401. Dev server was restarted by me (old PID killed); hour/week auto-expiry not waited out.
 
 ### 2026-12-04 (update 45) — `/stockists` page built on the Store Locator Plus (SLP) plugin
 - Audit result: SLP is still live only on WP page 56 `/stockists/` (+ French 617 via "Menu fr", + blog `staldren` links to it); main nav button uses the KG locator.
@@ -367,3 +432,17 @@
 - Plugin (local `ark-headless`, file `includes/rest-slp.php`): NEW `GET /ark-headless/v1/slp-geocode?q=&region=` uses SLP's own `SLP_Google` + its server key, cached 30 days per query. `src/lib/slp.ts` calls it first, falls back to OSM if 404/failed. NOT verified against live (needs re-upload; local WP URL not reachable from here). Needs a working Google server key in SLP settings.
 - User to-do: re-upload `rest-slp.php` to live, test `.../wp-json/ark-headless/v1/slp-geocode?q=Ireland`, then clear cache (`/api/revalidate?...&tag=stockists`).
 - 2026-12-04: user confirmed `/stockists` results now match the WP page after live `slp-geocode` upload + cache clear. Both locators (KG `/find-your-nearest-stockist`, SLP `/stockists`) considered done. Left: French `/distributeurs/`, redirects of old WP URLs, `REVALIDATE_SECRET` in Vercel.
+
+### 2026-12-07 — Single product page (`/product/[slug]`, default layout)
+- `ProductDefaultPage`: "Description" is now a tab (`ProductTabs.tsx`, client); WP description tables restyled (flex rows, red header). Order: tabs -> Related products -> TeamCTA. Related products reuse the shared `ProductCard` (same as Our Products).
+- "Find stockists in your area" button (-> `/stockists/`) exists in WP only as an `[av_button]` shortcode in the short description of 7 products; the REST API strips it, so `STOCKIST_BUTTON_SLUGS` in `ProductDefaultPage.tsx` re-adds it. Add a slug there when WP gets the button on another product.
+- Empty Store API `description` (Avia builder content, e.g. nopa-bolus testimonial) falls back to `wp/v2/product` `content.rendered` (`getProductPage` in `queries/products.ts`).
+- Product Documents (WooCommerce Product Documents plugin, e.g. pro-cud "Procud Flyer"): new endpoint `GET /wp-json/ark-headless/v1/product-documents?slug=` in `ark-headless/includes/rest-product-documents.php` (reads `_wc_product_documents*` meta). Next renders it under the short description; PDF links are made relative and `next.config.mjs` rewrites `/wp-content/uploads/*` to WP. Template-based product pages don't show documents yet.
+- User to-dos: restart dev server after `next.config.mjs` change; keep `ark-headless` uploaded on live; clear cache with `/api/revalidate?...&tag=product:<slug>` when WP product data changes.
+
+### 2026-12-07 (update 2) — cache clear bug: listing didn't refresh
+- `/api/revalidate?tag=products` cleared only the "use cache" entry; `fetchGraphQL` has its own 1-week fetch cache with no tags, so listings (GraphQL) kept old titles while product detail (REST, uncached fetch) updated.
+- Fix: `fetchGraphQL(query, vars, tags?)` now accepts fetch-cache tags; `products.ts` (all/category/brand) and `productTemplate.ts` pass the same `productTags(...)` as their `cacheTag`. Rule: any new GraphQL call inside a "use cache" function must pass the same tags.
+- Clear examples: `tag=product:<slug>,page:our-products` (one product + listing), `category:<slug>`, `brand:<slug>`, `products`, `all`. Don't use `path=` from Git Bash (path mangling).
+- Still untagged (1-week fetch cache, NOT cleared by `tag=all`): header, footer, menu, home, about, privacy, terms, christmas queries. Make them taggable if needed.
+- User to-do: use a separate REVALIDATE_SECRET on Vercel (local one was shared in chat).

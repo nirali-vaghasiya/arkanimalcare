@@ -9,11 +9,12 @@ interface NewsCardProps {
   src: string;
   date: string;
   category: string;
+  excerpt?: string;
   index?: number;
 }
 
 // news/blog post card — same elevation/hover language as ProductCard, different content shape (image + eyebrow date/category + title)
-export default function NewsCard({ title, href, src, date, category, index = 0 }: NewsCardProps) {
+export default function NewsCard({ title, href, src, date, category, excerpt, index = 0 }: NewsCardProps) {
   return (
     <Link
       href={href}
@@ -35,8 +36,9 @@ export default function NewsCard({ title, href, src, date, category, index = 0 }
           <span>{date}</span>
         </div>
         <h3 className="mt-3 line-clamp-2 text-lg font-bold text-ink-dark">{title}</h3>
-        <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-          Read more
+        {excerpt && <p className="mt-2 line-clamp-3 text-sm text-muted">{excerpt}</p>}
+        <span className="mt-auto inline-flex pt-4 items-center gap-1.5 text-sm font-semibold text-primary">
+          Read the story
           <ArrowIcon />
         </span>
       </div>

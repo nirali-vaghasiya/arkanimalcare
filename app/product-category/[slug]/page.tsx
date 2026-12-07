@@ -1,15 +1,17 @@
 // app/product-category/[slug]/page.tsx
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ProductsPageHero from "@/components/shop/ProductsPageHero";
-import CategoryFilterNav from "@/components/shop/CategoryFilterNav";
-import DynamicProductsGrid from "@/components/shop/DynamicProductsGrid";
+import ProductsGridSkeleton from "@/components/shop/ProductsGridSkeleton";
+import ListingBody from "@/components/shop/ListingBody";
 import TeamCTA from "@/components/layout/TeamCTA";
+import { parseListing } from "@/lib/productSort";
 import { getCategoryPage } from "@/lib/queries/products";
 
-export default async function ProductCategoryPage({ params }: { params: Promise<{ slug: string }> }) {
+async function ProductCategoryContent({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const view = parseListing(await searchParams);
   const { slug } = await params;
-  const { group: category, filters } = await getCategoryPage(slug);
-
+  const { group: category, filters } = await getCategoryPage(slug, view.sort);
   if (!category) notFound();
 
   return (
@@ -20,14 +22,10 @@ export default async function ProductCategoryPage({ params }: { params: Promise<
         heading=""
         highlight={category.name}
         text="Find practical products for the animals you care for."
+        heroImage={category.image ? { src: category.image.sourceUrl, alt: category.image.altText || category.name } : undefined}
       />
 
-      <section className="mx-auto max-w-[1460px] px-6 py-10 md:py-14">
-        <CategoryFilterNav filters={filters} activeHref={`/product-category/${category.slug}/`} />
-        <div className="mt-8 md:mt-10">
-          <DynamicProductsGrid products={category.products} />
-        </div>
-      </section>
+      <ListingBody basePath={`/product-category/${category.slug}/`} filters={filters} view={view} products={category.products} banner={category.image} />
 
       <TeamCTA
         eyebrow="Talk to the Ark team"
@@ -35,5 +33,14 @@ export default async function ProductCategoryPage({ params }: { params: Promise<
         text="Questions about our range or where to find it? We're here to help."
       />
     </main>
+  );
+}
+
+// sort / display / page come from the URL, so this part renders per request inside Suspense; the cached query still serves repeats
+export default function ProductCategoryPage(props: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return (
+    <Suspense fallback={<main className="mx-auto max-w-[1460px] px-6 py-14"><ProductsGridSkeleton /></main>}>
+      <ProductCategoryContent {...props} />
+    </Suspense>
   );
 }

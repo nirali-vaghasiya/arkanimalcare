@@ -1,12 +1,15 @@
 // app/our-products_en/page.tsx
+import { Suspense } from "react";
 import ProductsPageHero from "@/components/shop/ProductsPageHero";
-import CategoryFilterNav from "@/components/shop/CategoryFilterNav";
-import DynamicProductsGrid from "@/components/shop/DynamicProductsGrid";
+import ProductsGridSkeleton from "@/components/shop/ProductsGridSkeleton";
+import ListingBody from "@/components/shop/ListingBody";
 import TeamCTA from "@/components/layout/TeamCTA";
+import { parseListing } from "@/lib/productSort";
 import { getAllProductsPage } from "@/lib/queries/products";
 
-export default async function OurProductsPage() {
-  const { products, filters } = await getAllProductsPage();
+async function OurProductsContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const view = parseListing(await searchParams);
+  const { products, filters } = await getAllProductsPage(view.sort);
 
   return (
     <main>
@@ -18,12 +21,7 @@ export default async function OurProductsPage() {
         text="Discover our range of nutrition, animal health and farm hygiene products."
       />
 
-      <section className="mx-auto max-w-[1460px] px-6 py-10 md:py-14">
-        <CategoryFilterNav filters={filters} activeHref="/our-products_en/" />
-        <div className="mt-8 md:mt-10">
-          <DynamicProductsGrid products={products} />
-        </div>
-      </section>
+      <ListingBody basePath={"/our-products_en/"} filters={filters} view={view} products={products} showDisplay={false} />
 
       <TeamCTA
         eyebrow="Talk to the Ark team"
@@ -31,5 +29,14 @@ export default async function OurProductsPage() {
         text="Questions about our range or where to find it? We're here to help."
       />
     </main>
+  );
+}
+
+// sort / display / page come from the URL, so this part renders per request inside Suspense; the cached query still serves repeats
+export default function OurProductsPage(props: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return (
+    <Suspense fallback={<main className="mx-auto max-w-[1460px] px-6 py-14"><ProductsGridSkeleton /></main>}>
+      <OurProductsContent {...props} />
+    </Suspense>
   );
 }

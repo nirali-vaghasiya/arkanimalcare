@@ -45,3 +45,22 @@
   border-radius: 1rem;
   margin: 1.5em 0;
 }
+.prose img,
+.prose video,
+.prose iframe {
+  max-width: 100%;
+  height: auto;
+}
+/* WP tables carry fixed widths; scroll inside the article instead of widening the page */
+.prose table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.prose td,
+.prose th {
+  padding: 0.5em 0.75em;
+}
+.prose {
+  overflow-wrap: anywhere;
+}

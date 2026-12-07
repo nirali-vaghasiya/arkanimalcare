@@ -14,6 +14,12 @@ export interface WCProductTerm {
   slug: string;
 }
 
+// from the ark-headless plugin: /wp-json/ark-headless/v1/product-documents (WooCommerce Product Documents)
+export interface ProductDocuments {
+  title: string;
+  sections: { name: string; isDefault: boolean; documents: { label: string; url: string }[] }[];
+}
+
 export interface WCProduct {
   id: number;
   name: string;
