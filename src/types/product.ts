@@ -30,4 +30,6 @@ export interface WCProduct {
   images: WCProductImage[];
   categories: WCProductTerm[];
   brands: WCProductTerm[];
+  // short description had an Enfold [av_button] (the "Find stockists" button); the shortcode itself is stripped
+  stockist_button?: boolean;
 }

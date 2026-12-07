@@ -1,7 +1,7 @@
 // src/components/product/ProductDefaultPage.tsx
 import Image from "next/image";
 import Link from "next/link";
-import RelatedProducts from "@/components/product/RelatedProducts";
+import RelatedProductsLoader from "@/components/product/RelatedProductsLoader";
 import ProductTabs from "@/components/product/ProductTabs";
 import TeamCTA from "@/components/layout/TeamCTA";
 import type { ProductDocuments, WCProduct } from "@/types/product";
@@ -21,11 +21,9 @@ const STOCKIST_BUTTON_SLUGS = [
 // single product layout, matching /product/aminofeed/ — image, title, categories, description
 export default function ProductDefaultPage({
   product,
-  related,
   documents,
 }: {
   product: WCProduct;
-  related: WCProduct[];
   documents?: ProductDocuments | null;
 }) {
   return (
@@ -102,7 +100,7 @@ export default function ProductDefaultPage({
             </div>
           )}
 
-          {STOCKIST_BUTTON_SLUGS.includes(product.slug) && (
+          {(product.stockist_button || STOCKIST_BUTTON_SLUGS.includes(product.slug)) && (
             <Link
               href="/stockists/"
               className="btn-shine mt-6 inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-7 text-sm font-semibold text-white transition-colors hover:bg-primary-alt"
@@ -119,7 +117,7 @@ export default function ProductDefaultPage({
 
       {product.description && <ProductTabs description={product.description} />}
 
-      <RelatedProducts currentSlug={product.slug} items={related} />
+      <RelatedProductsLoader slug={product.slug} />
 
       <TeamCTA
         eyebrow="Talk to the Ark team"

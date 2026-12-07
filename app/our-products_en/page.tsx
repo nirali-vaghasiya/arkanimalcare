@@ -1,19 +1,17 @@
 // app/our-products_en/page.tsx
-import { Suspense } from "react";
 import JsonLd from "@/components/seo/JsonLd";
 import ProductsPageHero from "@/components/shop/ProductsPageHero";
-import ProductsGridSkeleton from "@/components/shop/ProductsGridSkeleton";
 import ListingBody from "@/components/shop/ListingBody";
 import TeamCTA from "@/components/layout/TeamCTA";
 import { seoToMetadata } from "@/lib/seoMetadata";
-import { DEFAULT_SORT, parseListing } from "@/lib/productSort";
-import { getAllProductsPage } from "@/lib/queries/products";
+import type { SearchParams } from "@/lib/productSort";
+import { getAllProductsGrid, getAllProductsHead } from "@/lib/queries/products";
 
-export const generateMetadata = async () => seoToMetadata((await getAllProductsPage(DEFAULT_SORT)).seo, { title: "Explore our products | Ark Animal Care" });
+export const generateMetadata = async () => seoToMetadata((await getAllProductsHead()).seo, { title: "Explore our products | Ark Animal Care" });
 
-async function OurProductsContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const view = parseListing(await searchParams);
-  const { products, filters, seo } = await getAllProductsPage(view.sort);
+// call 1 (head: hero + tabs) paints the first screen; call 2 (grid, reads sort from the URL) streams in below it
+export default async function OurProductsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const { filters, seo } = await getAllProductsHead();
 
   return (
     <main>
@@ -26,7 +24,7 @@ async function OurProductsContent({ searchParams }: { searchParams: Promise<Reco
         text="Discover our range of nutrition, animal health and farm hygiene products."
       />
 
-      <ListingBody basePath={"/our-products_en/"} filters={filters} view={view} products={products} showDisplay={false} />
+      <ListingBody basePath={"/our-products_en/"} filters={filters} searchParams={searchParams} load={getAllProductsGrid} showDisplay={false} />
 
       <TeamCTA
         eyebrow="Talk to the Ark team"
@@ -34,14 +32,5 @@ async function OurProductsContent({ searchParams }: { searchParams: Promise<Reco
         text="Questions about our range or where to find it? We're here to help."
       />
     </main>
-  );
-}
-
-// sort / display / page come from the URL, so this part renders per request inside Suspense; the cached query still serves repeats
-export default function OurProductsPage(props: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  return (
-    <Suspense fallback={<main className="mx-auto max-w-[1460px] px-6 py-14"><ProductsGridSkeleton /></main>}>
-      <OurProductsContent {...props} />
-    </Suspense>
   );
 }

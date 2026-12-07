@@ -1,7 +1,7 @@
 // src/components/product/template/ProductTemplatePage.tsx
 import Link from "next/link";
 import TeamCTA from "@/components/layout/TeamCTA";
-import RelatedProducts from "@/components/product/RelatedProducts";
+import RelatedProductsLoader from "@/components/product/RelatedProductsLoader";
 import TemplateHero from "@/components/product/template/TemplateHero";
 import TemplateInfo from "@/components/product/template/TemplateInfo";
 import TemplateTestimonials from "@/components/product/template/TemplateTestimonials";
@@ -11,7 +11,7 @@ import type { WCProduct } from "@/types/product";
 import type { ProductTemplate } from "@/types/productTemplate";
 
 // shown when the admin ticks "Ark Product Page Template" on the product; same order as the live WP page
-export default function ProductTemplatePage({ product, related, template }: { product: WCProduct; related: WCProduct[]; template: ProductTemplate }) {
+export default function ProductTemplatePage({ product, template }: { product: WCProduct; template: ProductTemplate }) {
   return (
     <main>
       <TemplateHero product={product} template={template} />
@@ -31,7 +31,7 @@ export default function ProductTemplatePage({ product, related, template }: { pr
           Find a stockist
         </Link>
       </section>
-      <RelatedProducts currentSlug={product.slug} items={related} />
+      <RelatedProductsLoader slug={product.slug} />
     </main>
   );
 }

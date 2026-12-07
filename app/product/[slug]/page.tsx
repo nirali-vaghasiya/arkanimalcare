@@ -17,14 +17,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  // ONE cached GraphQL call: product + seo + template + related + documents
-  const { product, related, documents, template, seo } = await getProductPage(slug);
+  // ONE cached GraphQL call: product + seo + template + documents (related streams separately)
+  const { product, documents, template, seo } = await getProductPage(slug);
 
   if (!product) notFound();
   return (
     <>
       <JsonLd seo={seo} />
-      {template ? <ProductTemplatePage product={product} related={related} template={template} /> : <ProductDefaultPage product={product} related={related} documents={documents} />}
+      {template ? <ProductTemplatePage product={product} template={template} /> : <ProductDefaultPage product={product} documents={documents} />}
     </>
   );
 }

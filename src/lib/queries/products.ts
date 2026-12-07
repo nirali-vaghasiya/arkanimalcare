@@ -15,18 +15,18 @@ const FILTER_FIELDS = `
   filterBrands { nodes { ... on ProductBrand { name slug } } }`;
 const FILTERS_PAGE = `page(id: "/our-products_en/", idType: URI) { ourProductsAcfHeadless { ${FILTER_FIELDS} } }`;
 
-// Archives hide WooCommerce "exclude-from-catalog" products, same as WordPress; the all-products grid shows everything
-const ALL_QUERY = `query OurProducts($orderby: [ProductsOrderbyInput]) { page(id: "/our-products_en/", idType: URI) { ${SEO_FIELDS} ourProductsAcfHeadless {
-  ${FILTER_FIELDS}
+// Archives hide WooCommerce "exclude-from-catalog" products, same as WordPress; the all-products grid shows everything.
+// Each page = 2 cached calls: HEAD (hero, tabs, banner, seo) paints the first screen, PRODUCTS (the grid) streams in below it.
+const ALL_HEAD = `query OurProductsHead { page(id: "/our-products_en/", idType: URI) { ${SEO_FIELDS} ourProductsAcfHeadless { ${FILTER_FIELDS} } } }`;
+const ALL_PRODUCTS = `query OurProductsGrid($orderby: [ProductsOrderbyInput]) { page(id: "/our-products_en/", idType: URI) { ourProductsAcfHeadless {
   gridCategory { nodes { ... on ProductCategory { products(first: 100, where: { orderby: $orderby }) { ${PRODUCT_NODES} } } } }
 } } }`;
-const CATEGORY_QUERY = `query ProductCategoryPage($slug: ID!, $orderby: [ProductsOrderbyInput]) {
-  productCategory(id: $slug, idType: SLUG) { ${SEO_FIELDS_TAXONOMY} name slug image { sourceUrl altText } products(first: 100, where: { visibility: CATALOG, orderby: $orderby }) { ${PRODUCT_NODES} } }
+const termHead = (type: "productCategory" | "productBrand", op: string) => `query ${op}($slug: ID!) {
+  ${type}(id: $slug, idType: SLUG) { ${SEO_FIELDS_TAXONOMY} name slug image { sourceUrl altText } }
   ${FILTERS_PAGE}
 }`;
-const BRAND_QUERY = `query ProductBrandPage($slug: ID!, $orderby: [ProductsOrderbyInput]) {
-  productBrand(id: $slug, idType: SLUG) { ${SEO_FIELDS_TAXONOMY} name slug image { sourceUrl altText } products(first: 100, where: { visibility: CATALOG, orderby: $orderby }) { ${PRODUCT_NODES} } }
-  ${FILTERS_PAGE}
+const termProducts = (type: "productCategory" | "productBrand", op: string) => `query ${op}($slug: ID!, $orderby: [ProductsOrderbyInput]) {
+  ${type}(id: $slug, idType: SLUG) { products(first: 100, where: { visibility: CATALOG, orderby: $orderby }) { ${PRODUCT_NODES} } }
 }`;
 
 type Nodes<T> = { nodes: T[] } | null;
@@ -34,7 +34,8 @@ type FilterAcf = {
   filterCategories: Nodes<{ name: string; slug: string }>;
   filterBrands: Nodes<{ name: string; slug: string }>;
 };
-type Group = { seo: WPSeo | null; name: string; slug: string; image: ListingGroup["image"]; products: Nodes<ListProduct> };
+type Term = { seo: WPSeo | null; name: string; slug: string; image: ListingGroup["image"] };
+type TermProducts = { products: Nodes<ListProduct> } | null;
 
 // Pills: "All products" first, then categories, then brands, in the order the admin picked them
 function toPills(acf: FilterAcf | null | undefined): FilterPill[] {
@@ -45,44 +46,62 @@ function toPills(acf: FilterAcf | null | undefined): FilterPill[] {
   ];
 }
 
-function toGroup(g: Group | null, sort: SortChoice): ListingGroup | null {
-  return g ? { name: g.name, slug: g.slug, image: g.image, products: sortById(g.products?.nodes ?? [], sort) } : null;
-}
+const toHead = (g: Term | null, acf: FilterAcf | null | undefined) => ({
+  group: g ? { name: g.name, slug: g.slug, image: g.image } : null,
+  filters: toPills(acf),
+  seo: g?.seo ?? null,
+});
 
-// One GraphQL call per page: filters + products come back together, hourly refresh
-export async function getAllProductsPage(sort: SortChoice) {
+export async function getAllProductsHead() {
   "use cache";
   cacheTag(...productTags("page:our-products", "categories", "brands"));
   cacheLife("hours");
 
-  const data = await fetchGraphQL<{
-    page: { seo: WPSeo | null; ourProductsAcfHeadless: (FilterAcf & { gridCategory: Nodes<{ products: Nodes<ListProduct> }> }) | null } | null;
-  }>(ALL_QUERY, { orderby: toGraphQLOrderby(sort) });
-  const acf = data.page?.ourProductsAcfHeadless;
-  const products = sortById((acf?.gridCategory?.nodes ?? []).flatMap((c) => c.products?.nodes ?? []), sort);
-  return { products, filters: toPills(acf), seo: data.page?.seo ?? null };
+  const data = await fetchGraphQL<{ page: { seo: WPSeo | null; ourProductsAcfHeadless: FilterAcf | null } | null }>(ALL_HEAD);
+  return { filters: toPills(data.page?.ourProductsAcfHeadless), seo: data.page?.seo ?? null };
 }
 
-export async function getCategoryPage(slug: string, sort: SortChoice) {
+export async function getAllProductsGrid(sort: SortChoice): Promise<ListProduct[]> {
+  "use cache";
+  cacheTag(...productTags("page:our-products", "categories", "brands"));
+  cacheLife("hours");
+
+  const data = await fetchGraphQL<{ page: { ourProductsAcfHeadless: { gridCategory: Nodes<{ products: Nodes<ListProduct> }> } | null } | null }>(ALL_PRODUCTS, { orderby: toGraphQLOrderby(sort) });
+  return sortById((data.page?.ourProductsAcfHeadless?.gridCategory?.nodes ?? []).flatMap((c) => c.products?.nodes ?? []), sort);
+}
+
+export async function getCategoryHead(slug: string) {
   "use cache";
   cacheTag(...productTags(`category:${slug}`, "categories", "brands"));
   cacheLife("hours");
 
-  const data = await fetchGraphQL<{ productCategory: Group | null; page: { ourProductsAcfHeadless: FilterAcf | null } | null }>(
-    CATEGORY_QUERY,
-    { slug, orderby: toGraphQLOrderby(sort) },
-  );
-  return { group: toGroup(data.productCategory, sort), filters: toPills(data.page?.ourProductsAcfHeadless), seo: data.productCategory?.seo ?? null };
+  const data = await fetchGraphQL<{ productCategory: Term | null; page: { ourProductsAcfHeadless: FilterAcf | null } | null }>(termHead("productCategory", "ProductCategoryHead"), { slug });
+  return toHead(data.productCategory, data.page?.ourProductsAcfHeadless);
 }
 
-export async function getBrandPage(slug: string, sort: SortChoice) {
+export async function getCategoryGrid(slug: string, sort: SortChoice): Promise<ListProduct[]> {
+  "use cache";
+  cacheTag(...productTags(`category:${slug}`, "categories", "brands"));
+  cacheLife("hours");
+
+  const data = await fetchGraphQL<{ productCategory: TermProducts }>(termProducts("productCategory", "ProductCategoryGrid"), { slug, orderby: toGraphQLOrderby(sort) });
+  return sortById(data.productCategory?.products?.nodes ?? [], sort);
+}
+
+export async function getBrandHead(slug: string) {
   "use cache";
   cacheTag(...productTags(`brand:${slug}`, "categories", "brands"));
   cacheLife("hours");
 
-  const data = await fetchGraphQL<{ productBrand: Group | null; page: { ourProductsAcfHeadless: FilterAcf | null } | null }>(
-    BRAND_QUERY,
-    { slug, orderby: toGraphQLOrderby(sort) },
-  );
-  return { group: toGroup(data.productBrand, sort), filters: toPills(data.page?.ourProductsAcfHeadless), seo: data.productBrand?.seo ?? null };
+  const data = await fetchGraphQL<{ productBrand: Term | null; page: { ourProductsAcfHeadless: FilterAcf | null } | null }>(termHead("productBrand", "ProductBrandHead"), { slug });
+  return toHead(data.productBrand, data.page?.ourProductsAcfHeadless);
+}
+
+export async function getBrandGrid(slug: string, sort: SortChoice): Promise<ListProduct[]> {
+  "use cache";
+  cacheTag(...productTags(`brand:${slug}`, "categories", "brands"));
+  cacheLife("hours");
+
+  const data = await fetchGraphQL<{ productBrand: TermProducts }>(termProducts("productBrand", "ProductBrandGrid"), { slug, orderby: toGraphQLOrderby(sort) });
+  return sortById(data.productBrand?.products?.nodes ?? [], sort);
 }

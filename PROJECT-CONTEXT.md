@@ -40,6 +40,15 @@
 
 ## Log
 
+### 2026-12-07 (update 75) — Listing pages = 2 calls (head, then grid)
+- `queries/products.ts`: `get{Category,Brand}Head(slug)` + `get{Category,Brand}Grid(slug, sort)`, `getAllProductsHead()` + `getAllProductsGrid(sort)` (all `use cache`, 1h, same tags). Head = hero, tabs, banner, seo (no searchParams, paints first screen); grid streams in Suspense with `ProductsGridSkeleton`. `ListingBody` split into `ListingToolbar` + `ListingGrid`. Pages no longer wrap everything in Suspense. Old `get*Page` removed.
+- Prod build tested: tab click soft-navigates, hero + tabs show at once. Clicking before hydration (~0.5s after load, first-ever load up to 3.5s) is a normal full reload.
+
+### 2026-12-07 (update 74) — Instant navigation: prefetch links + related products stream separately
+- `prefetch` (full per-link prefetch, partialPrefetching is on) added to `ProductCard`, `CategoryFilterNav` pills, header menu + submenu links, mobile menu links, so click shows page with warm cache at once.
+- Product page: related products removed from the main GraphQL query; new `queries/relatedProducts.ts` (own `use cache`, tag `product:<slug>`) + `RelatedProductsLoader` (Suspense + `RelatedProductsSkeleton`). First screen no longer waits for related. This breaks the "1 call per page" rule for product page on purpose (user ask): now 2 cached calls.
+- Not browser-verified; cold cache still waits on slow WP (skeleton shows via loading.tsx).
+
 ### 2026-12-07 (update 73) — Cache audit wrap-up: plugin live, tested, final cache map
 - Plugin `ark-headless` (`graphql-globals.php` + require in `ark-headless.php`) is uploaded live. Verified on live GraphQL: `arkGlobals` returns stockist/cookie/banner, `arkExtras` returns documents. Layout = 1 GraphQL call, product page = 1 GraphQL call. Whole site: every page = 1 WP call (cold); static pages 1 seo call.
 - Bug fixed: bundled `arkExtras.content` is blank for Avia products (theme shortcodes do not render inside GraphQL), so `productPage.ts` makes one extra REST `wp/v2/product` call only when description AND bundled content are empty (flash-bolus, nopa-bolus, udder-vital-bolus, ark-first-start-*).
@@ -563,3 +572,12 @@
 - Measured: warm pages 0.2s on localhost; slow = first (cold) visit because each WP GraphQL call takes ~2s. Added `generateStaticParams` (new `src/lib/queries/staticParams.ts`, 1 WP call for all slugs) to `app/product/[slug]`, `app/product-category/[slug]`, `app/brand/[slug]` so `next build` fills the cache and the first visit is instant.
 - tsc clean. NOT verified: `next build` (not run); dev mode does not pre-render. After deploy open `/api/revalidate?...&tag=all` only if needed (clearing makes the next visit cold again, hour refresh is stale-while-revalidate).
 - Build verified (update 74): graphql-client retries 502/503/504; next.config experimental cpus 2 + staticGenerationMaxConcurrency 2 (WP host 503'd under 11 workers). Prod first visit 0.02-0.15s, build ~108s.
+
+### 2026-12-07 (update 75) — TeamCTA tel fix, product query slimmed, image cache, Avia shortcodes stripped
+- `TeamCTA.tsx`: tel: regex was `[^+d]` (literal d) -> `[^\d+]`. Other phone/email links checked, fine. Footer address is a WP WYSIWYG field: links must be added in WP admin (`tel:` / `mailto:`).
+- Measured WP host: trivial GraphQL query 7-15s, WP home TTFB ~5s; product query slow mostly from related products (extra ~2.5s+). Host speed is very variable (503 seen). Real fix is WP side: Redis/object cache, WPGraphQL Smart Cache, better hosting.
+- `productPage.ts`: related products now only for the FIRST category (alias `relatedCategory: productCategories(first: 1)`); `productCategories` stays light for the chips. Live gain NOT measured.
+- Image cache: `images.minimumCacheTTL` 1 year; `/wp-content/uploads/:path*` header `public, max-age=31536000, immutable`. Same file name re-upload in WP would stay stale -> use a new file name. Images inside WP WYSIWYG html still come straight from WP (1 week cache, WP side).
+- Enfold shortcodes (`[av_*]`, `[/av_*]`) stripped from product short_description/description/REST content (`stripAv`). New `WCProduct.stockist_button` flag set when short description had `[av_button`; `ProductDefaultPage` shows the stockist button for the flag OR the old slug list. Not stripped yet on news/static pages.
+- Windows `Assertion failed: !(handle->flags & UV_HANDLE_CLOSING) ... async.c` on dev exit = Node/libuv exit crash, harmless.
+- User to-do: restart dev, deploy, clear cache (`/api/revalidate?secret=...&tag=all`), check product page in browser. tsc clean; build not re-run.

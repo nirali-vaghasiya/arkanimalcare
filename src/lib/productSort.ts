@@ -74,7 +74,7 @@ export function sortById<T extends { databaseId: number }>(items: T[], s: SortCh
 export const PER_PAGE = 15;
 export const COUNT_OPTIONS = [PER_PAGE, PER_PAGE * 2, PER_PAGE * 3];
 
-type Params = Record<string, string | string[] | undefined>;
+export type SearchParams = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export interface ListingView {
@@ -83,7 +83,7 @@ export interface ListingView {
   page: number;
 }
 
-export function parseListing(params: Params): ListingView {
+export function parseListing(params: SearchParams): ListingView {
   const count = Number(first(params.product_count));
   const page = Math.floor(Number(first(params.paged)));
   return {

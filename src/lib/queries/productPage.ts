@@ -10,7 +10,7 @@ import type { ProductDocuments, WCProduct } from "@/types/product";
 import type { ProductTemplate } from "@/types/productTemplate";
 import type { WPSeo } from "@/types/seo";
 
-interface GqlImage {
+export interface GqlImage {
   databaseId?: number;
   sourceUrl: string;
   altText: string | null;
@@ -19,12 +19,6 @@ interface GqlTerm {
   databaseId: number;
   name: string;
   slug: string;
-}
-interface GqlRelated {
-  databaseId: number;
-  name: string;
-  slug: string;
-  image: GqlImage | null;
 }
 interface GqlProduct {
   seo: WPSeo | null;
@@ -36,14 +30,12 @@ interface GqlProduct {
   image: GqlImage | null;
   galleryImages: { nodes: GqlImage[] } | null;
   productCategories: { nodes: GqlTerm[] } | null;
-  // only the first category's products are fetched (the rest of the categories are just chips)
-  relatedCategory: { nodes: { products: { nodes: GqlRelated[] } | null }[] } | null;
   productBrands: { nodes: GqlTerm[] } | null;
   metaData: MetaItem[] | null;
   arkExtras?: string | null;
 }
 
-// ONE GraphQL call = product + its seo + page-template meta + related (from its first category) + documents.
+// ONE GraphQL call = product + its seo + page-template meta + documents (related products load separately, below the fold).
 // arkExtras (plugin field: documents + Avia-rendered content) is optional; without it those two come from REST as a fallback.
 const productQuery = (withExtras: boolean) => `query ProductPage($slug: ID!, $keys: [String]) {
   product(id: $slug, idType: SLUG) {
@@ -53,27 +45,29 @@ const productQuery = (withExtras: boolean) => `query ProductPage($slug: ID!, $ke
     image { databaseId sourceUrl altText }
     galleryImages { nodes { databaseId sourceUrl altText } }
     productCategories { nodes { databaseId name slug } }
-    relatedCategory: productCategories(first: 1) { nodes {
-      products(first: 6, where: { visibility: CATALOG, orderby: [{ field: DATE, order: DESC }] }) { nodes { databaseId name slug image { sourceUrl altText } } }
-    } }
     productBrands { nodes { databaseId name slug } }
     metaData(keysIn: $keys) { key value }
     ${withExtras ? "arkExtras" : ""}
   }
 }`;
 
-const toImage = (i: GqlImage) => ({ id: i.databaseId ?? 0, src: i.sourceUrl, thumbnail: i.sourceUrl, alt: i.altText ?? "", name: "" });
+export const toImage = (i: GqlImage) => ({ id: i.databaseId ?? 0, src: i.sourceUrl, thumbnail: i.sourceUrl, alt: i.altText ?? "", name: "" });
 const toTerm = (t: GqlTerm) => ({ id: t.databaseId, name: t.name, slug: t.slug });
+
+// Enfold/Avia builder shortcodes ([av_button ...], [av_textblock], [/av_...]) come through GraphQL as raw text; drop them
+const AV_SHORTCODE = /\[\/?av_[a-z0-9_]+(?:\s[^\]]*)?\]/gi;
+const stripAv = (s: string | null) => (s ?? "").replace(AV_SHORTCODE, "").replace(/<p>\s*<\/p>/g, "").trim();
 
 // same shape the old Store API gave, so the product components stay untouched
 function toWCProduct(p: GqlProduct): WCProduct {
   return {
+    stockist_button: /\[av_button\b/i.test(p.shortDescription ?? ""),
     id: p.databaseId,
     name: p.name,
     slug: p.slug,
     permalink: "",
-    short_description: p.shortDescription ?? "",
-    description: p.description ?? "",
+    short_description: stripAv(p.shortDescription),
+    description: stripAv(p.description),
     images: [p.image, ...(p.galleryImages?.nodes ?? [])].filter((i): i is GqlImage => !!i).map(toImage),
     categories: (p.productCategories?.nodes ?? []).map(toTerm),
     brands: (p.productBrands?.nodes ?? []).map(toTerm),
@@ -82,13 +76,12 @@ function toWCProduct(p: GqlProduct): WCProduct {
 
 export interface ProductPageData {
   product: WCProduct | null;
-  related: WCProduct[];
   documents: ProductDocuments | null;
   template: ProductTemplate | null;
   seo: WPSeo | null;
 }
 
-const EMPTY: ProductPageData = { product: null, related: [], documents: null, template: null, seo: null };
+const EMPTY: ProductPageData = { product: null, documents: null, template: null, seo: null };
 
 async function loadProductPage(slug: string): Promise<ProductPageData> {
   "use cache";
@@ -138,15 +131,9 @@ async function loadProductPage(slug: string): Promise<ProductPageData> {
   if (!product.description.trim() && !content.trim()) {
     content = await fetchWPRest<{ content: { rendered: string } }[]>(`/wp/v2/product?slug=${slug}&_fields=content`).then((p) => p[0]?.content.rendered ?? "").catch(() => "");
   }
-  if (!product.description.trim()) product.description = content;
+  if (!product.description.trim()) product.description = stripAv(content);
 
-  const first = g.relatedCategory?.nodes[0];
-  const related = (first?.products?.nodes ?? [])
-    .filter((r) => r.databaseId !== g.databaseId)
-    .slice(0, 5)
-    .map((r) => ({ id: r.databaseId, name: r.name, slug: r.slug, permalink: "", short_description: "", description: "", images: r.image ? [toImage(r.image)] : [], categories: [], brands: [] }));
-
-  return { product, related, documents, template: parseProductTemplate(g.metaData ?? []), seo: g.seo };
+  return { product, documents, template: parseProductTemplate(g.metaData ?? []), seo: g.seo };
 }
 
 // cache() = metadata + page body in one render share this result; a failed call is never cached (throws)

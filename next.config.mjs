@@ -11,7 +11,8 @@ const nextConfig = {
     weeks: { stale: 3600, revalidate: 604800, expire: 1209600 },
   },
   images: {
-    minimumCacheTTL: 2592000,
+    // optimizer cache survives /api/revalidate (that only clears data); WP upload URLs change on re-upload, so a year is safe
+    minimumCacheTTL: 31536000,
     remotePatterns: [
       {
         protocol: "https",
@@ -34,6 +35,8 @@ const nextConfig = {
     return [
       { source: "/favicon.ico", headers: week },
       { source: "/images/:path*", headers: week },
+      // WP uploads proxied through Next: browser + CDN keep them for a year, no re-download on repeat visits
+      { source: "/wp-content/uploads/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },
   async rewrites() {
