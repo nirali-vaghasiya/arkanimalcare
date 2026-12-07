@@ -3,6 +3,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import MobileMenu from "@/components/layout/MobileMenu";
 import SocialLinks from "@/components/layout/SocialLinks";
@@ -11,6 +12,13 @@ import type { HeaderData } from "@/types/header";
 
 export default function Header({ data }: { data: HeaderData }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [closed, setClosed] = useState(false); // desktop dropdown forced shut after a link click
+  const pathname = usePathname();
+
+  // also close on any route change (back/forward, other links)
+  useEffect(() => {
+    setClosed(true);
+  }, [pathname]);
 
   // lock body scroll while the full-screen mobile menu is open
   useEffect(() => {
@@ -60,7 +68,7 @@ export default function Header({ data }: { data: HeaderData }) {
         <nav className="hidden lg:block">
           <ul className="flex items-center gap-8">
             {menu.map((link) => (
-              <li key={link.id} className="group relative">
+              <li key={link.id} className="group relative" onMouseLeave={() => setClosed(false)}>
                 <Link href={link.href} className="flex items-center gap-1.5 text-sm font-semibold tracking-wide whitespace-nowrap text-ink-dark uppercase">
                   {link.label}
                   {link.children.length > 0 && (
@@ -72,12 +80,18 @@ export default function Header({ data }: { data: HeaderData }) {
                 <span className="absolute -bottom-1.5 left-0 h-0.5 w-0 bg-primary transition-all duration-300 group-hover:w-full" />
 
                 {link.children.length > 0 && (
-                  <div className="invisible absolute top-full left-1/2 z-50 w-60 -translate-x-1/2 pt-4 opacity-0 transition-all duration-200 group-hover:visible group-hover:opacity-100">
+                  <div
+                    className={`invisible absolute top-full left-1/2 z-50 w-60 -translate-x-1/2 pt-4 opacity-0 transition-all duration-200 ${
+                      // after a click/page change keep it shut until the mouse leaves the nav item
+                      closed ? "pointer-events-none" : "group-hover:visible group-hover:opacity-100"
+                    }`}
+                  >
                     <ul className="overflow-hidden rounded-2xl border border-border bg-white py-2 shadow-2xl shadow-ink/10">
                       {link.children.map((child) => (
                         <li key={child.id}>
                           <Link
                             href={child.href}
+                            onClick={() => setClosed(true)}
                             className="flex items-center justify-between px-5 py-3 text-sm font-medium text-ink-dark transition-colors hover:bg-primary/5 hover:text-primary"
                           >
                             {child.label}
