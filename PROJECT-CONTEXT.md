@@ -27,7 +27,32 @@
 - Remaining user to-dos: (1) restart dev server so `REVALIDATE_SECRET` loads (clear URL returned 401 before), then open the clear-cache URL once; (2) decide redirects for old WP URLs (`/stockists/`, `/distributeurs/`) + French `/distributeurs/` (not built); (3) set `REVALIDATE_SECRET` in Vercel at deploy and open the clear URL once after; (4) `git add` the new untracked files (app/stockists, app/api/slp, src/components/slp, useSlpLocator, slp lib/types).
 - Not verified: the clear-cache URL success path; mobile layout of the new `/stockists` map-on-top layout.
 
+## SEO (Yoast) — current state, read this first (2026-12-07)
+
+- NOTE: update numbers 62–68 appear twice in the Log below (SEO/sitemap work and cache/contact-form/product work were logged in separate sessions). Where the older SEO entries (63–68, "SEO ... aligned", JSON-LD, sitemap) disagree with this block, this block wins.
+- Source: WPGraphQL Yoast SEO Addon (installed on WP). Fields in `src/lib/queries/seo.ts` (`SEO_FIELDS`, `SEO_FIELDS_TAXONOMY` without `readingTime`). Mapper `src/lib/seoMetadata.ts` (`seoToMetadata`) makes the head match WP: no meta description when Yoast has none, og/twitter title without " - Ark Animal Care", twitter card `summary`, og:site_name, image size/alt, article:modified_time, reading-time label, robots max-* values, canonical = path only, no trailing slash. JSON-LD: `lib/seoSchema.ts` + `components/seo/JsonLd.tsx` (WP origin swapped for `NEXT_PUBLIC_SITE_URL`).
+- Where seo is fetched (one WP call per page): inside the page's own query — ACF pages (`acfPage.ts` -> `{acf, seo}`: home, about, contact, team, privacy, terms, christmas), listings (`products.ts`), product detail (`productPage.ts`), post (REST `yoast_head_json` via `lib/yoastToSeo.ts`). Only 9 static pages (stockists, find-your-nearest-stockist, newsletter, cookie-policy-eu/uk, biotin/calcium/udder-vital bolus, flash-nopa bolus) still use the separate cached `getSeo` + `PageJsonLd`. `/news` has no WP page (fixed fallback title, no schema); `/biotin-hoof-bolus` and `/calcium-bolus` have no WP page either.
+- Sitemap + robots: mirrored from WP, not hand-built. `/sitemap_index.xml` and `/<type>-sitemap.xml` via rewrites in `next.config.mjs` -> `app/api/sitemap/[name]/route.ts`; `app/robots.txt/route.ts`; helper `src/lib/wpSitemap.ts` (fetch WP file, cache 1 week, swap domain, drop XSL, strip trailing slash, drop all `/fr/` URLs). `/sitemap.xml` 308 -> `/sitemap_index.xml`. Old `app/sitemap.ts` / `app/robots.ts` deleted.
+- Check result: URL counts per sub-sitemap match WP (minus 18 French). Known no-route groups in the mirror (404 on Next): `post_tag`, `product_tag`, `category`, `attachment` (130) sitemaps and some WP-only pages. User decides: hide them in Yoast (Settings > Content types / Taxonomies) or ask Claude to filter them in Next. My URL-resolve check was unreliable (dev returns 200 for notFound).
+- Favicon: `icons` in `app/layout.tsx` + `/favicon.ico` rewritten to `/images/cropped-arkfav-1.png`. `app/favicon.ico.bak` is the old file kept only for undo, safe to delete.
+- Stockist banner: white->red rounded-full pill, 24rem wide, taller (p-2.5); WP banner colours no longer used.
+- User to-do: set `NEXT_PUBLIC_SITE_URL` locally and on Vercel (sitemap, robots, schema, canonical base; fallback localhost:3000); restart dev server after `next.config.mjs` changes; clear SEO cache with `/api/revalidate?secret=...&tag=seo` (or `tag=all`); fill Yoast titles/descriptions in WP (most are empty).
+
 ## Log
+
+### 2026-12-07 (update 73) — Cache audit wrap-up: plugin live, tested, final cache map
+- Plugin `ark-headless` (`graphql-globals.php` + require in `ark-headless.php`) is uploaded live. Verified on live GraphQL: `arkGlobals` returns stockist/cookie/banner, `arkExtras` returns documents. Layout = 1 GraphQL call, product page = 1 GraphQL call. Whole site: every page = 1 WP call (cold); static pages 1 seo call.
+- Bug fixed: bundled `arkExtras.content` is blank for Avia products (theme shortcodes do not render inside GraphQL), so `productPage.ts` makes one extra REST `wp/v2/product` call only when description AND bundled content are empty (flash-bolus, nopa-bolus, udder-vital-bolus, ark-first-start-*).
+- Cache lifetimes: everything 1 week (`weeks`) except products/category/brand/product pages = 1 hour (`hours`). SEO, banner, robots.txt and Yoast sitemaps were moved to 1 week. `/favicon.ico` is rewritten to `/images/cropped-arkfav-1.png` and `/favicon.ico` + `/images/*` get `Cache-Control` 1 week (next.config.mjs); before it fell into `[slug]` (4.8s).
+- Fixed: product page "use cache took too long" (REST calls were sequential), category/brand SEO (`readingTime` not on TaxonomySEO).
+- Clear tags: `all`, `site`, `pages`, `page:<slug>`, `seo`, `products`, `categories`, `brands`, `product:|category:|brand:<slug>`, `news`, `post:<slug>`, `page:news`, `stockists`, `cookies`, `banner`. WP edits do NOT auto-refresh; open `/api/revalidate?secret=...&tag=...`.
+- Slow cold loads (~2s on /product-category/sheep, 15s+ some days) = WP host (even a trivial GraphQL query takes ~2s); cached pages 0.15–0.3s. Fix is WP side (object cache / WPGraphQL Smart Cache / fast host).
+- Not verified: production build; `.env` has a space after `REVALIDATE_SECRET=` (Next trims it, curl needs trimming). User to-do: set `REVALIDATE_SECRET`, `NEXT_PUBLIC_SITE_URL`, GA/GTM vars on Vercel, open `tag=all` once after deploy.
+
+### 2026-12-07 (update 72) — Footer link hover animation
+- Bug: footer links used `hover:text-primary`, and the email link is already primary red, so hover showed nothing (and dark red on dark bg was hard to see).
+- Fix in `src/components/layout/Footer.tsx`: hover text white + a white 2px underline that slides 0 → full width (300ms), same pattern as header menu links. Applies to quick links, bottom links (`BOTTOM_LINK` const) and the WYSIWYG address/phone/email links (via `[&_a]` selectors).
+- Not browser-verified yet; user to reload and check.
 
 ### 2026-12-07 (update 71) — Product detail page = ONE GraphQL call
 - New `src/lib/queries/productPage.ts` (`getProductPage(slug)`): product + Yoast seo + _arkpt template meta + related (first category, 5, newest first) in one query, adapted to the old WCProduct shape so components are unchanged. `productTemplate.ts` removed; old REST `getProductPage` removed from products.ts. Unknown slug (WPGraphQL throws) = notFound.
@@ -533,3 +558,7 @@
 - `BolusRange` has new `only` prop (explicit list, ordered). Flash/Nopa page and Udder-Vital use it.
 - `products.ts` bolus hrefs now point to real product pages `/product/<slug>/` (calcium-bolus, biotin-hoof-bolus, flash-bolus, nopa-bolus, udder-vital-bolus). The hardcoded pages (`/calcium-bolus`, `/biotin-hoof-bolus`, `/udder-vital-bolus`, `/flash-bolus-and-nopa-bolus`) still exist but no card links to them. Delete them only if user confirms.
 - User to-do: check pages in browser (not verified), commit.
+
+### 2026-12-07 (update 74) — Pre-render product/category/brand pages at build
+- Measured: warm pages 0.2s on localhost; slow = first (cold) visit because each WP GraphQL call takes ~2s. Added `generateStaticParams` (new `src/lib/queries/staticParams.ts`, 1 WP call for all slugs) to `app/product/[slug]`, `app/product-category/[slug]`, `app/brand/[slug]` so `next build` fills the cache and the first visit is instant.
+- tsc clean. NOT verified: `next build` (not run); dev mode does not pre-render. After deploy open `/api/revalidate?...&tag=all` only if needed (clearing makes the next visit cold again, hour refresh is stale-while-revalidate).

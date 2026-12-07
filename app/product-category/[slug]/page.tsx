@@ -11,6 +11,7 @@ import ListingBody from "@/components/shop/ListingBody";
 import TeamCTA from "@/components/layout/TeamCTA";
 import { parseListing } from "@/lib/productSort";
 import { getCategoryPage } from "@/lib/queries/products";
+import { getCategorySlugs } from "@/lib/queries/staticParams";
 
 async function ProductCategoryContent({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const view = parseListing(await searchParams);
@@ -40,6 +41,9 @@ async function ProductCategoryContent({ params, searchParams }: { params: Promis
     </main>
   );
 }
+
+// Pre-render at build so the first visit is served from cache
+export const generateStaticParams = getCategorySlugs;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   // default sort = the entry a plain visit already cached, so metadata costs no extra WP call
