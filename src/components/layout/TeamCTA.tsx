@@ -30,7 +30,7 @@ export default async function TeamCTA({ eyebrow, heading, text }: TeamCTAProps) 
   const phone = clean(acf?.teamCtaPhone) || "+353 45 433552";
   const email = clean(acf?.teamCtaEmail) || "info@arkanimalcare.ie";
   const contacts = [
-    { label: clean(acf?.teamCtaPhoneLabel) || "Call us", value: phone, href: `tel:${phone.replace(/[^+d]/g, "")}`, icon: phoneIcon },
+    { label: clean(acf?.teamCtaPhoneLabel) || "Call us", value: phone, href: `tel:${phone.replace(/[^\d+]/g, "")}`, icon: phoneIcon },
     { label: clean(acf?.teamCtaEmailLabel) || "Email us", value: email, href: `mailto:${email}`, icon: mailIcon },
   ];
 

@@ -3,6 +3,8 @@ const nextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // WP host is slow and returns 503 when 11 build workers hit it together
+  experimental: { cpus: 2, staticGenerationMaxConcurrency: 2 },
   // override built-in profiles: hours = products/categories (1h), weeks = everything else (7d); both cleared on demand via /api/revalidate
   cacheLife: {
     hours: { stale: 300, revalidate: 3600, expire: 86400 },

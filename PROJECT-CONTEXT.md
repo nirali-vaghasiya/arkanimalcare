@@ -562,3 +562,4 @@
 ### 2026-12-07 (update 74) — Pre-render product/category/brand pages at build
 - Measured: warm pages 0.2s on localhost; slow = first (cold) visit because each WP GraphQL call takes ~2s. Added `generateStaticParams` (new `src/lib/queries/staticParams.ts`, 1 WP call for all slugs) to `app/product/[slug]`, `app/product-category/[slug]`, `app/brand/[slug]` so `next build` fills the cache and the first visit is instant.
 - tsc clean. NOT verified: `next build` (not run); dev mode does not pre-render. After deploy open `/api/revalidate?...&tag=all` only if needed (clearing makes the next visit cold again, hour refresh is stale-while-revalidate).
+- Build verified (update 74): graphql-client retries 502/503/504; next.config experimental cpus 2 + staticGenerationMaxConcurrency 2 (WP host 503'd under 11 workers). Prod first visit 0.02-0.15s, build ~108s.
