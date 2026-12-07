@@ -10,6 +10,8 @@ import { getStockistSettings } from "@/lib/stockists";
 import { getHeader } from "@/lib/queries/header";
 import { getFooter } from "@/lib/queries/footer";
 import { getCookieData } from "@/lib/queries/cookie";
+import { getBanner } from "@/lib/queries/banner";
+import SimpleBanner from "@/components/layout/SimpleBanner";
 import "./globals.css";
 
 const bodyFont = Plus_Jakarta_Sans({
@@ -34,13 +36,14 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [stockistSettings, header, footer, cookie] = await Promise.all([getStockistSettings(), getHeader(), getFooter(), getCookieData()]);
+  const [stockistSettings, header, footer, cookie, banner] = await Promise.all([getStockistSettings(), getHeader(), getFooter(), getCookieData(), getBanner()]);
   return (
     <html
       lang="en"
       className={`${bodyFont.variable} ${headingFont.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <SimpleBanner data={banner} />
         <Header data={header} />
         <main className="flex-1">{children}</main>
         <Footer data={footer} socials={header.socials} />

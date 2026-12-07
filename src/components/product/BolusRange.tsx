@@ -6,8 +6,11 @@ import { bolusProducts } from "@/lib/data/products";
 // same four cards on every bolus page, so they all look the same
 const SHOWN = ["Calcium Bolus", "Biotin-Hoof Bolus", "Flash Bolus", "Nopa Bolus", "Udder-Vital Bolus"];
 
-export default function BolusRange({ exclude = [] }: { exclude?: string[] }) {
-  const items = bolusProducts.filter((p) => SHOWN.includes(p.name) && !exclude.includes(p.name));
+export default function BolusRange({ exclude = [], only }: { exclude?: string[]; only?: string[] }) {
+  const list = only ?? SHOWN;
+  const items = list
+    .map((n) => bolusProducts.find((p) => p.name === n))
+    .filter((p): p is (typeof bolusProducts)[number] => !!p && !exclude.includes(p.name));
   return (
     <section className="mx-auto max-w-[1460px] px-4 pb-10 sm:px-6 md:pb-12 lg:px-8">
       <h2 className="text-2xl font-semibold tracking-tight text-ink-dark md:text-3xl">

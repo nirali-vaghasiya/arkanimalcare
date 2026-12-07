@@ -446,3 +446,12 @@
 - Clear examples: `tag=product:<slug>,page:our-products` (one product + listing), `category:<slug>`, `brand:<slug>`, `products`, `all`. Don't use `path=` from Git Bash (path mangling).
 - Still untagged (1-week fetch cache, NOT cleared by `tag=all`): header, footer, menu, home, about, privacy, terms, christmas queries. Make them taggable if needed.
 - User to-do: use a separate REVALIDATE_SECRET on Vercel (local one was shared in chat).
+
+### 2026-12-07 (update 3) — YouTube `rel=0` + bolus pages matched to WP
+- WP plugin "Hide YouTube Related Videos" (v1.4.2) only adds `wmode=transparent&rel=0` to YouTube oEmbed iframes. Used on 2 WP pages: `flash-bolus-and-nopa-bolus` (3 videos) and `udder-vital-bolus` (1 video, `2HFsGss7jUo`). Next.js needs no plugin; `rel=0` is added in code.
+- `TemplateVideo.tsx` embed now has `?rel=0`. `NewsPostContent.tsx` has `hideYouTubeRelated()` which adds `rel=0` to YouTube iframes inside WP post HTML. Note: YouTube's pause overlay "More videos" still shows (same-channel videos), cannot be removed.
+- Flash/Nopa page iframes use the same params as WP (`youtube.com/embed/ID?wmode=transparent&rel=0&feature=oembed&autoplay=0&loop=1&controls=1&mute=0`).
+- `/udder-vital-bolus` layout now like WP: banner on top, video left + text right (packshot removed), 4-card range. Video was missing before.
+- `BolusRange` has new `only` prop (explicit list, ordered). Flash/Nopa page and Udder-Vital use it.
+- `products.ts` bolus hrefs now point to real product pages `/product/<slug>/` (calcium-bolus, biotin-hoof-bolus, flash-bolus, nopa-bolus, udder-vital-bolus). The hardcoded pages (`/calcium-bolus`, `/biotin-hoof-bolus`, `/udder-vital-bolus`, `/flash-bolus-and-nopa-bolus`) still exist but no card links to them. Delete them only if user confirms.
+- User to-do: check pages in browser (not verified), commit.

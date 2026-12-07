@@ -5,6 +5,7 @@ import BolusRange from "@/components/product/BolusRange";
 import GetInTouch from "@/components/product/GetInTouch";
 import TeamCTA from "@/components/layout/TeamCTA";
 import ArrowIcon from "@/components/ui/ArrowIcon";
+import TemplateVideo from "@/components/product/template/TemplateVideo";
 
 export const metadata: Metadata = {
   title: "Udder-Vital Bolus | Ark Animal Care",
@@ -13,7 +14,6 @@ export const metadata: Metadata = {
 };
 
 const WP = "https://arkanimalcare.getkgkrunch.com";
-const PACKSHOT = `${WP}/wp-content/uploads/2020/06/BolusUdderVitalPackshot-1030x773.jpg`;
 const BANNER = `${WP}/wp-content/uploads/2025/12/Web_banner-01_LOW-1500x563.jpg`;
 
 const feeding = [
@@ -61,18 +61,16 @@ export default function UdderVitalBolusPage() {
       </section>
 
       {/* Product */}
+      <section className="mx-auto max-w-[1460px] px-4 pt-10 sm:px-6 lg:px-8">
+        <div className="overflow-hidden rounded-2xl">
+          <Image src={BANNER} alt="Udder-Vital Bolus" width={1500} height={563} priority sizes="100vw" className="h-auto w-full" />
+        </div>
+      </section>
+
       <section className="mx-auto max-w-[1460px] px-4 py-10 sm:px-6 md:py-12 lg:px-8">
-        <div className="grid items-start gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-12">
-          <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-xl shadow-ink/5 lg:sticky lg:top-40">
-            <Image
-              src={PACKSHOT}
-              alt="Udder-Vital bolus pack shot box"
-              width={1030}
-              height={773}
-              priority
-              sizes="(min-width: 1024px) 45vw, 100vw"
-              className="h-auto w-full"
-            />
+        <div className="grid items-start gap-8 lg:grid-cols-[1fr_2fr] lg:gap-12">
+          <div className="lg:sticky lg:top-40">
+            <TemplateVideo url="https://www.youtube.com/watch?v=2HFsGss7jUo" title="Udder-Vital Bolus video" />
           </div>
 
           <div className="min-w-0">
@@ -130,13 +128,10 @@ export default function UdderVitalBolusPage() {
           </div>
         </div>
 
-        <div className="mt-10 overflow-hidden rounded-2xl">
-          <Image src={BANNER} alt="" width={1500} height={563} sizes="100vw" className="h-auto w-full" />
-        </div>
       </section>
 
       {/* Related bolus range */}
-      <BolusRange exclude={["Udder-Vital Bolus"]} />
+      <BolusRange only={["Calcium Bolus", "Nopa Bolus", "Flash Bolus", "Udder-Vital Bolus"]} />
 
       <GetInTouch />
       <TeamCTA />

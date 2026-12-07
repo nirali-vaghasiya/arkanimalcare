@@ -95,7 +95,7 @@ export default function FlashNopaBolusPage() {
           {videos.map((id) => (
             <div key={id} className="aspect-video overflow-hidden rounded-2xl border border-border bg-bg-alt">
               <iframe
-                src={`https://www.youtube-nocookie.com/embed/${id}?rel=0`}
+                src={`https://www.youtube.com/embed/${id}?wmode=transparent&rel=0&feature=oembed&autoplay=0&loop=1&controls=1&mute=0${id === "Jo97S0mBGNg" ? `&playlist=${id}` : ""}`}
                 title="Farmer testimonial"
                 loading="lazy"
                 allowFullScreen
@@ -106,7 +106,7 @@ export default function FlashNopaBolusPage() {
         </div>
       </section>
 
-      <BolusRange exclude={["Flash Bolus", "Nopa Bolus"]} />
+      <BolusRange only={["Calcium Bolus", "Flash Bolus", "Nopa Bolus", "Udder-Vital Bolus"]} />
 
       <GetInTouch />
       <TeamCTA />

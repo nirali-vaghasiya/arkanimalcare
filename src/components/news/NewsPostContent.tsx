@@ -14,6 +14,14 @@ function featuredInContent(post: WPPost, src: string): boolean {
   return (id !== undefined && html.includes(`wp-image-${id}`)) || (stem !== "" && html.includes(stem));
 }
 
+// Same as the WP "Hide YouTube Related Videos" plugin: add rel=0 to YouTube iframes inside post HTML
+function hideYouTubeRelated(html: string): string {
+  return html.replace(/(src=["'](?:https?:)?\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/[^"'?]+)(\?[^"']*)?(["'])/gi, (_m, base, query, q) => {
+    if (query && /[?&]rel=/.test(query)) return `${base}${query}${q}`;
+    return `${base}${query ? `${query}&amp;rel=0` : "?rel=0"}${q}`;
+  });
+}
+
 export default function NewsPostContent({ post, otherPosts }: { post: WPPost; otherPosts: WPPost[] }) {
   const image = getPostImage(post);
   const showImage = image && !featuredInContent(post, image.src);
@@ -33,7 +41,7 @@ export default function NewsPostContent({ post, otherPosts }: { post: WPPost; ot
         {post.content.rendered && (
           <article
             className="prose text-[15px] text-ink md:text-base [&_a]:text-primary [&_h2]:text-ink-dark [&_h3]:text-ink-dark"
-            dangerouslySetInnerHTML={{ __html: post.content.rendered }}
+            dangerouslySetInnerHTML={{ __html: hideYouTubeRelated(post.content.rendered) }}
           />
         )}
 
