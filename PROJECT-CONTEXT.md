@@ -29,10 +29,13 @@
 
 ## Log
 
-### 2026-12-07 (update 62) — Google Site Kit replaced by GA4 in Next.js
-- WP Site Kit only outputs tags on the WP theme, so Next had no analytics. Added `components/layout/GoogleAnalytics.tsx` (in `app/layout.tsx`): gtag loads only when cookies accepted + "tracking" toggle on (`isServiceAllowed`); `saveConsent` fires `ark-consent-changed`.
-- UPDATE (same day): now mirrors WP Site Kit: Consent Mode default denied, GA4 (`NEXT_PUBLIC_GA_ID`) + GTM (`NEXT_PUBLIC_GTM_ID=GTM-TB9BFZ6L`) always load, `analytics_storage` -> granted when cookies accepted + tracking toggle on. Both IDs are in `.env` (set in Vercel too, restart dev). Check GTM container has no GA4 tag too (double count). Search Console verification still open.
-- (old) User to-do: set `NEXT_PUBLIC_GA_ID=G-XXXX` (from WP Site Kit settings) in `.env` and Vercel, restart dev. Without it nothing loads. Search Console verification (`metadata.verification.google`) and GTM not done. Not tested in the browser.
+### 2026-12-07 (update 62) — Google Site Kit (WP plugin) replaced in Next.js: GA4 + GTM + Consent Mode
+- Finding: WP "Site Kit" 1.192.0 only prints tags through the WP theme, so Next had no analytics. On WP, GA4 `G-TWDD4033Y0` and GTM `GTM-TB9BFZ6L` both come from Site Kit (GA4 + Tag Manager modules). Enfold (Theme Options > Google Services) ALSO injects the same GA4 code after consent, so WP loads it from 2 places (left as is; harmless, WP front is going away).
+- Done: `src/components/layout/GoogleAnalytics.tsx` (used in `app/layout.tsx`), same behaviour as WP: Consent Mode default denied, GA4 + GTM always load (+ GTM noscript), `analytics_storage` -> granted when cookies accepted AND "tracking" toggle on (`isServiceAllowed("tracking")`). `saveConsent` in `src/lib/consent.ts` fires `ark-consent-changed` so it updates without reload.
+- Env: `NEXT_PUBLIC_GA_ID=G-TWDD4033Y0`, `NEXT_PUBLIC_GTM_ID=GTM-TB9BFZ6L` in `.env` (public IDs, not secrets).
+- Verified in browser (localhost:3000): gtag.js + gtm.js load, dataLayer order consent default -> config -> update, accept gives `granted`, no console errors.
+- User to-do: (1) set both env vars in Vercel + redeploy; (2) open GTM container `GTM-TB9BFZ6L` and make sure it has no GA4 tag (else double count; WP had the same setup); (3) tell Claude the Search Console verification method (WP source has no meta tag) so it can be added via `metadata.verification.google`; (4) after deploy, check GA Realtime. Dev/localhost visits also hit the same GA property (use a hostname filter in GA).
+- Unrelated finding: Next "Call us" link is `tel:+` (broken) on home TeamCTA, and shows 433552 while header/footer show 433203. Not fixed.
 
 ### 2026-12-07 (update 62) — Newsletter form behaves like WP (Mailchimp)
 - `/newsletter-subscription`: form moved to client component `src/components/newsletter/NewsletterForm.tsx`; page stays thin. Same fields as WP (EMAIL, FNAME, LNAME, MMERGE8, `gdpr[121832]` required, honeypot).
