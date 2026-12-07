@@ -7,7 +7,7 @@ export interface WPPostCategory {
 }
 
 export interface WPPostEmbedded {
-  "wp:featuredmedia"?: { source_url: string; alt_text: string }[];
+  "wp:featuredmedia"?: { id: number; source_url: string; alt_text: string }[];
   "wp:term"?: WPPostCategory[][];
 }
 
@@ -18,5 +18,7 @@ export interface WPPost {
   title: { rendered: string };
   content: { rendered: string };
   excerpt: { rendered: string };
+  link: string;
+  yoast_head_json?: { author?: string; og_image?: { url: string }[] };
   _embedded?: WPPostEmbedded;
 }

@@ -1,76 +1,90 @@
 // src/lib/queries/products.ts
 import { cacheLife, cacheTag } from "next/cache";
 import { fetchWPRest } from "@/lib/wpRest";
+import { fetchGraphQL } from "@/lib/graphql-client";
 import { productTags } from "@/lib/cacheTags";
-import type { WCProduct, WCProductTerm } from "@/types/product";
+import { sortById, toGraphQLOrderby, type SortChoice } from "@/lib/productSort";
+import type { WCProduct } from "@/types/product";
+import type { FilterPill, ListProduct, ListingGroup } from "@/types/productListing";
 
-// Store API honours _fields; cards need only these, payload drops ~60%
-const CARD_FIELDS = "name,slug,images";
+// Card fields only (H4.1). Same shape for category, brand and the all-products grid
+const PRODUCT_NODES = "nodes { databaseId name slug image { sourceUrl altText } }";
+// Filter pills live in one ACF group on the Our Products page and are shared by every listing page
+const FILTER_FIELDS = `
+  filterCategories { nodes { ... on ProductCategory { name slug } } }
+  filterBrands { nodes { ... on ProductBrand { name slug } } }`;
+const FILTERS_PAGE = `page(id: "/our-products_en/", idType: URI) { ourProductsAcfHeadless { ${FILTER_FIELDS} } }`;
 
-export interface FilterPill {
-  label: string;
-  href: string;
-}
+// Archives hide WooCommerce "exclude-from-catalog" products, same as WordPress; the all-products grid shows everything
+const ALL_QUERY = `query OurProducts($orderby: [ProductsOrderbyInput]) { page(id: "/our-products_en/", idType: URI) { ourProductsAcfHeadless {
+  ${FILTER_FIELDS}
+  gridCategory { nodes { ... on ProductCategory { products(first: 100, where: { orderby: $orderby }) { ${PRODUCT_NODES} } } } }
+} } }`;
+const CATEGORY_QUERY = `query ProductCategoryPage($slug: ID!, $orderby: [ProductsOrderbyInput]) {
+  productCategory(id: $slug, idType: SLUG) { name slug image { sourceUrl altText } products(first: 100, where: { visibility: CATALOG, orderby: $orderby }) { ${PRODUCT_NODES} } }
+  ${FILTERS_PAGE}
+}`;
+const BRAND_QUERY = `query ProductBrandPage($slug: ID!, $orderby: [ProductsOrderbyInput]) {
+  productBrand(id: $slug, idType: SLUG) { name slug image { sourceUrl altText } products(first: 100, where: { visibility: CATALOG, orderby: $orderby }) { ${PRODUCT_NODES} } }
+  ${FILTERS_PAGE}
+}`;
 
-export interface ProductGroup {
-  name: string;
-  slug: string;
-  products: WCProduct[];
-}
+type Nodes<T> = { nodes: T[] } | null;
+type FilterAcf = {
+  filterCategories: Nodes<{ name: string; slug: string }>;
+  filterBrands: Nodes<{ name: string; slug: string }>;
+};
+type Group = { name: string; slug: string; image: ListingGroup["image"]; products: Nodes<ListProduct> };
 
-// Pill nav on every listing page; built from live categories + brands, no hardcoded list
-async function loadFilterPills(): Promise<FilterPill[]> {
-  const [categories, brands] = await Promise.all([
-    fetchWPRest<WCProductTerm[]>(`/wc/store/v1/products/categories?per_page=100&_fields=name,slug`),
-    fetchWPRest<WCProductTerm[]>(`/wc/store/v1/products/brands?per_page=100&_fields=name,slug`),
-  ]);
+// Pills: "All products" first, then categories, then brands, in the order the admin picked them
+function toPills(acf: FilterAcf | null | undefined): FilterPill[] {
   return [
     { label: "All products", href: "/our-products_en/" },
-    ...categories.map((c) => ({ label: c.name, href: `/product-category/${c.slug}/` })),
-    ...brands.map((b) => ({ label: b.name, href: `/brand/${b.slug}/` })),
+    ...(acf?.filterCategories?.nodes ?? []).map((c) => ({ label: c.name, href: `/product-category/${c.slug}/` })),
+    ...(acf?.filterBrands?.nodes ?? []).map((b) => ({ label: b.name, href: `/brand/${b.slug}/` })),
   ];
 }
 
-// One cached call per page: everything the page needs comes back together, hourly refresh
-export async function getAllProductsPage() {
+function toGroup(g: Group | null, sort: SortChoice): ListingGroup | null {
+  return g ? { name: g.name, slug: g.slug, image: g.image, products: sortById(g.products?.nodes ?? [], sort) } : null;
+}
+
+// One GraphQL call per page: filters + products come back together, hourly refresh
+export async function getAllProductsPage(sort: SortChoice) {
   "use cache";
   cacheTag(...productTags("page:our-products", "categories", "brands"));
   cacheLife("hours");
 
-  const [products, filters] = await Promise.all([
-    fetchWPRest<WCProduct[]>(`/wc/store/v1/products?per_page=100&_fields=${CARD_FIELDS}`),
-    loadFilterPills(),
-  ]);
-  return { products, filters };
+  const data = await fetchGraphQL<{
+    page: { ourProductsAcfHeadless: (FilterAcf & { gridCategory: Nodes<{ products: Nodes<ListProduct> }> }) | null } | null;
+  }>(ALL_QUERY, { orderby: toGraphQLOrderby(sort) });
+  const acf = data.page?.ourProductsAcfHeadless;
+  const products = sortById((acf?.gridCategory?.nodes ?? []).flatMap((c) => c.products?.nodes ?? []), sort);
+  return { products, filters: toPills(acf) };
 }
 
-export async function getCategoryPage(slug: string) {
+export async function getCategoryPage(slug: string, sort: SortChoice) {
   "use cache";
   cacheTag(...productTags(`category:${slug}`, "categories", "brands"));
   cacheLife("hours");
 
-  const [products, filters] = await Promise.all([
-    fetchWPRest<WCProduct[]>(`/wc/store/v1/products?category=${slug}&per_page=100&_fields=${CARD_FIELDS},categories`),
-    loadFilterPills(),
-  ]);
-  // Category name comes off the products' own `categories` field, no second lookup
-  const found = products[0]?.categories.find((c) => c.slug === slug);
-  const group: ProductGroup | null = found ? { name: found.name, slug: found.slug, products } : null;
-  return { group, filters };
+  const data = await fetchGraphQL<{ productCategory: Group | null; page: { ourProductsAcfHeadless: FilterAcf | null } | null }>(
+    CATEGORY_QUERY,
+    { slug, orderby: toGraphQLOrderby(sort) },
+  );
+  return { group: toGroup(data.productCategory, sort), filters: toPills(data.page?.ourProductsAcfHeadless) };
 }
 
-export async function getBrandPage(slug: string) {
+export async function getBrandPage(slug: string, sort: SortChoice) {
   "use cache";
   cacheTag(...productTags(`brand:${slug}`, "categories", "brands"));
   cacheLife("hours");
 
-  const [products, filters] = await Promise.all([
-    fetchWPRest<WCProduct[]>(`/wc/store/v1/products?brand=${slug}&per_page=100&_fields=${CARD_FIELDS},brands`),
-    loadFilterPills(),
-  ]);
-  const found = products[0]?.brands.find((b) => b.slug === slug);
-  const group: ProductGroup | null = found ? { name: found.name, slug: found.slug, products } : null;
-  return { group, filters };
+  const data = await fetchGraphQL<{ productBrand: Group | null; page: { ourProductsAcfHeadless: FilterAcf | null } | null }>(
+    BRAND_QUERY,
+    { slug, orderby: toGraphQLOrderby(sort) },
+  );
+  return { group: toGroup(data.productBrand, sort), filters: toPills(data.page?.ourProductsAcfHeadless) };
 }
 
 // Product + related (same first category) in one cached call, since the Store API doesn't nest related items
@@ -83,7 +97,7 @@ export async function getProductPage(slug: string) {
   if (!product) return { product: null, related: [] as WCProduct[] };
   const firstCategory = product.categories[0]?.slug;
   const related = firstCategory
-    ? await fetchWPRest<WCProduct[]>(`/wc/store/v1/products?category=${firstCategory}&per_page=5&exclude[]=${product.id}&_fields=${CARD_FIELDS}`)
+    ? await fetchWPRest<WCProduct[]>(`/wc/store/v1/products?category=${firstCategory}&per_page=5&exclude[]=${product.id}&_fields=name,slug,images`)
     : [];
   return { product, related };
 }

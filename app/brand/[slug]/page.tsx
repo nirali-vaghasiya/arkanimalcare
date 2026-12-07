@@ -1,15 +1,17 @@
 // app/brand/[slug]/page.tsx
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ProductsPageHero from "@/components/shop/ProductsPageHero";
-import CategoryFilterNav from "@/components/shop/CategoryFilterNav";
-import DynamicProductsGrid from "@/components/shop/DynamicProductsGrid";
+import ProductsGridSkeleton from "@/components/shop/ProductsGridSkeleton";
+import ListingBody from "@/components/shop/ListingBody";
 import TeamCTA from "@/components/layout/TeamCTA";
+import { parseListing } from "@/lib/productSort";
 import { getBrandPage } from "@/lib/queries/products";
 
-export default async function ProductBrandPage({ params }: { params: Promise<{ slug: string }> }) {
+async function ProductBrandContent({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const view = parseListing(await searchParams);
   const { slug } = await params;
-  const { group: brand, filters } = await getBrandPage(slug);
-
+  const { group: brand, filters } = await getBrandPage(slug, view.sort);
   if (!brand) notFound();
 
   return (
@@ -20,14 +22,10 @@ export default async function ProductBrandPage({ params }: { params: Promise<{ s
         heading=""
         highlight={brand.name}
         text="Find practical products for the animals you care for."
+        heroImage={brand.image ? { src: brand.image.sourceUrl, alt: brand.image.altText || brand.name } : undefined}
       />
 
-      <section className="mx-auto max-w-[1460px] px-6 py-10 md:py-14">
-        <CategoryFilterNav filters={filters} activeHref={`/brand/${brand.slug}/`} />
-        <div className="mt-8 md:mt-10">
-          <DynamicProductsGrid products={brand.products} />
-        </div>
-      </section>
+      <ListingBody basePath={`/brand/${brand.slug}/`} filters={filters} view={view} products={brand.products} banner={brand.image} />
 
       <TeamCTA
         eyebrow="Talk to the Ark team"
@@ -35,5 +33,14 @@ export default async function ProductBrandPage({ params }: { params: Promise<{ s
         text="Questions about our range or where to find it? We're here to help."
       />
     </main>
+  );
+}
+
+// sort / display / page come from the URL, so this part renders per request inside Suspense; the cached query still serves repeats
+export default function ProductBrandPage(props: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return (
+    <Suspense fallback={<main className="mx-auto max-w-[1460px] px-6 py-14"><ProductsGridSkeleton /></main>}>
+      <ProductBrandContent {...props} />
+    </Suspense>
   );
 }

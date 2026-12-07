@@ -1,13 +1,13 @@
 // src/components/shop/CategoryFilterNav.tsx
 import Link from "next/link";
-import type { FilterPill } from "@/lib/queries/products";
+import type { FilterPill } from "@/types/productListing";
 
 interface CategoryFilterNavProps {
   filters: FilterPill[];
   activeHref: string;
 }
 
-// pill nav shown above every product listing — filters come from live WP categories/brands, not a hardcoded list
+// pill nav shown above every product listing — filters come from the ACF fields on the WP Our Products page
 export default function CategoryFilterNav({ filters = [], activeHref }: CategoryFilterNavProps) {
   return (
     <nav aria-label="Browse product ranges" className="flex flex-wrap gap-2.5">
