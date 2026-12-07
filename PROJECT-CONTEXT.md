@@ -31,6 +31,8 @@
 
 
 
+
+
 ### 2026-12-04 (update 46) — Site-wide cache rework (all WP data from cache, 1 cached call per page)
 - Every WP read is now a `"use cache"` function; WordPress is hit only on a cache miss. `fetchWPRest(path)` in `src/lib/wpRest.ts` is a plain fetch (no revalidate arg). Profiles in `next.config.mjs`: `hours` = 1h (products, categories, brands), `weeks` = 7d (news, stockists, SLP, geocode). Failed fetches throw so they are never cached.
 - 1 cached call per page: `getAllProductsPage`, `getCategoryPage(slug)`, `getBrandPage(slug)`, `getProductPage(slug)` (product + related) in `queries/products.ts`; `getAllPosts`, `getPostPage(slug)` (post + "more news") in `queries/posts.ts`. Old multi-call helpers removed. Layout still calls `getStockistSettings` (cached, weekly).
