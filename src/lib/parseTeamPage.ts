@@ -1,11 +1,19 @@
 // src/lib/parseTeamPage.ts
 import { decodeWPEntities } from "@/lib/postHelpers";
-import type { TeamMember } from "@/types/team";
+
+// shape of a member parsed from the Enfold HTML (separate from the ACF-based TeamMember in @/types/team)
+export interface ParsedTeamMember {
+  name: string;
+  role: string;
+  image: string;
+  bio: string;
+  more: string;
+}
 
 const strip = (html: string) => decodeWPEntities(html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
 
 // Enfold page: one flex_column block per person (photo + name/role/bio paragraphs + <details> for the rest)
-export function parseTeamPage(html: string): TeamMember[] {
+export function parseTeamPage(html: string): ParsedTeamMember[] {
   return html
     .split(/<div\s+class='flex_column/)
     .slice(1)

@@ -1,8 +1,8 @@
 // src/components/team/TeamMemberCard.tsx
 import Image from "next/image";
-import type { TeamMember } from "@/types/team";
+import type { ParsedTeamMember } from "@/lib/parseTeamPage";
 
-export default function TeamMemberCard({ member, index = 0 }: { member: TeamMember; index?: number }) {
+export default function TeamMemberCard({ member, index = 0 }: { member: ParsedTeamMember; index?: number }) {
   return (
     <article
       style={{ animationDelay: `${index * 0.08}s` }}

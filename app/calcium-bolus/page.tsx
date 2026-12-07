@@ -1,12 +1,16 @@
 // app/calcium-bolus/page.tsx
 import type { Metadata } from "next";
+import PageJsonLd from "@/components/seo/PageJsonLd";
+import { pageSeo } from "@/lib/seoMetadata";
 import BolusPageShell from "@/components/product/BolusPageShell";
 import type { BolusInfoData } from "@/components/product/BolusInfo";
 
-export const metadata: Metadata = {
+const fallback: Metadata = {
   title: "Calcium Bolus | Ark Animal Care",
   description: "A mineral complementary feed designed to support the calcium balance of dairy cows around calving.",
 };
+
+export const generateMetadata = () => pageSeo("/calcium-bolus/", fallback);
 
 const data: BolusInfoData = {
   id: "calcium-bolus",
@@ -26,5 +30,10 @@ const data: BolusInfoData = {
 };
 
 export default function CalciumBolusPage() {
-  return <BolusPageShell data={data} exclude="Calcium Bolus" />;
+  return (
+    <>
+      <PageJsonLd uri="/calcium-bolus/" />
+      <BolusPageShell data={data} exclude="Calcium Bolus" />
+    </>
+  );
 }

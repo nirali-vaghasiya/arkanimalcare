@@ -9,4 +9,4 @@ export const cookieTags = () => [TAG_ALL, "cookies"];
 export const bannerTags = () => [TAG_ALL, "banner"];
 
 // Tags the clear-cache route accepts: fixed families + per-page ones like product:calf-saver
-export const TAG_PATTERN = /^(all|products|categories|brands|news|stockists|cookies|banner|(product|category|brand|post|page):[a-z0-9_-]{1,100})$/i;
+export const TAG_PATTERN = /^(all|products|categories|brands|news|stockists|cookies|banner|seo|(product|category|brand|post|page):[a-z0-9_-]{1,100})$/i;

@@ -1,17 +1,22 @@
 // app/newsletter-subscription/page.tsx
 import type { Metadata } from "next";
+import PageJsonLd from "@/components/seo/PageJsonLd";
+import { pageSeo } from "@/lib/seoMetadata";
 import Link from "next/link";
 import TeamCTA from "@/components/layout/TeamCTA";
 import NewsletterForm from "@/components/newsletter/NewsletterForm";
 
-export const metadata: Metadata = {
+const fallback: Metadata = {
   title: "Keep in touch | Ark Animal Care",
   description: "Sign up for product news and updates from the Ark team.",
 };
 
+export const generateMetadata = () => pageSeo("/newsletter-subscription/", fallback);
+
 export default function NewsletterPage() {
   return (
     <main>
+      <PageJsonLd uri="/newsletter-subscription/" />
       {/* Hero */}
       <section className="bg-warm">
         <div className="mx-auto max-w-[1460px] px-4 py-10 sm:px-6 md:py-12 lg:px-8">

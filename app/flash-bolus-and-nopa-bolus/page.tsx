@@ -1,5 +1,7 @@
 // app/flash-bolus-and-nopa-bolus/page.tsx
 import type { Metadata } from "next";
+import PageJsonLd from "@/components/seo/PageJsonLd";
+import { pageSeo } from "@/lib/seoMetadata";
 import Image from "next/image";
 import Link from "next/link";
 import BolusInfo, { type BolusInfoData } from "@/components/product/BolusInfo";
@@ -7,11 +9,13 @@ import BolusRange from "@/components/product/BolusRange";
 import GetInTouch from "@/components/product/GetInTouch";
 import TeamCTA from "@/components/layout/TeamCTA";
 
-export const metadata: Metadata = {
+const fallback: Metadata = {
   title: "Flash & Nopa Bolus | Ark Animal Care",
   description:
     "Dairy farmer Eoin Cleary successfully uses Flash and Nopa Bolus to maintain herd health. Flash Bolus supports udder health; Nopa Bolus supports cows after calving.",
 };
+
+export const generateMetadata = () => pageSeo("/flash-bolus-and-nopa-bolus/", fallback);
 
 const WP = "https://arkanimalcare.getkgkrunch.com";
 const HERO = `${WP}/wp-content/uploads/2026/01/Eoin-Cleary-Photo_low-1-1030x581.jpg`;
@@ -58,6 +62,7 @@ const nopa: BolusInfoData = {
 export default function FlashNopaBolusPage() {
   return (
     <main>
+      <PageJsonLd uri="/flash-bolus-and-nopa-bolus/" />
       <section className="bg-warm">
         <div className="mx-auto max-w-[1460px] px-4 py-10 sm:px-6 md:py-12 lg:px-8">
           <nav aria-label="Breadcrumb" className="animate-fade-up mb-4 text-sm text-muted">

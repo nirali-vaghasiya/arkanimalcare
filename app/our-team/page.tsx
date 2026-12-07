@@ -1,5 +1,7 @@
 // app/our-team/page.tsx
 import type { Metadata } from "next";
+import PageJsonLd from "@/components/seo/PageJsonLd";
+import { pageSeo } from "@/lib/seoMetadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import TeamCard from "@/components/team/TeamCard";
@@ -7,10 +9,12 @@ import TeamCTA from "@/components/layout/TeamCTA";
 import { getTeamAcf } from "@/lib/queries/team";
 import { clean } from "@/lib/wpLink";
 
-export const metadata: Metadata = {
+const fallback: Metadata = {
   title: "Our team | Ark Animal Care",
   description: "Meet the Ark Animal Care team in Newbridge, Co. Kildare.",
 };
+
+export const generateMetadata = () => pageSeo("/our-team/", fallback);
 
 export default async function OurTeamPage() {
   const acf = await getTeamAcf();
@@ -19,6 +23,7 @@ export default async function OurTeamPage() {
 
   return (
     <main>
+      <PageJsonLd uri="/our-team/" />
       <section className="bg-warm">
         <div className="mx-auto max-w-[1460px] px-4 py-10 sm:px-6 md:py-12 lg:px-8">
           <nav aria-label="Breadcrumb" className="animate-fade-up mb-4 text-sm text-muted">

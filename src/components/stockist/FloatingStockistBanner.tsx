@@ -44,30 +44,24 @@ export default function FloatingStockistBanner({ settings }: { settings: Stockis
 
   return (
     <div
-      className={`fixed bottom-4 z-40 w-[min(28rem,calc(100vw-2rem))] transition-all duration-500 ease-out ${
+      className={`fixed bottom-4 z-40 w-[min(24rem,calc(100vw-2rem))] transition-all duration-500 ease-out ${
         POSITION[banner.position] ?? POSITION["bottom-center"]
       } ${shown ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0"}`}
     >
-      <div className="flex items-stretch overflow-hidden rounded-2xl bg-ink-dark/95 text-white shadow-[0_18px_44px_-10px_rgba(0,0,0,0.6)] ring-1 ring-white/10 backdrop-blur">
-        <Link href={locatorPath} className="group flex min-w-0 flex-1 items-center gap-3.5 p-3 transition-colors hover:bg-white/5">
-          <span
-            style={{ backgroundColor: banner.bg, color: banner.color }}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
-          >
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden className="fill-current">
+      <div className="flex items-center gap-1 rounded-full bg-primary p-2.5 text-white shadow-[0_14px_36px_-12px_rgba(23,23,23,0.45)]">
+        <Link href={locatorPath} className="group flex min-w-0 flex-1 items-center gap-3 rounded-full py-1 pr-1 pl-1 transition-colors hover:bg-white/10">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden className="fill-current">
               <path d={PIN_ICON} />
             </svg>
           </span>
 
           <span className="flex min-w-0 flex-1 flex-col leading-tight">
             <span className="truncate text-sm font-bold tracking-wide">{banner.text}</span>
-            {banner.subtext && <span className="mt-0.5 hidden truncate text-xs text-white/70 sm:block">{banner.subtext}</span>}
+            {banner.subtext && <span className="mt-0.5 hidden truncate text-xs text-white/80 sm:block">{banner.subtext}</span>}
           </span>
 
-          <span
-            style={{ backgroundColor: banner.bg, color: banner.color }}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform group-hover:scale-105"
-          >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-primary transition-transform group-hover:scale-105">
             <ArrowIcon className="h-4 w-4" />
           </span>
         </Link>
@@ -76,7 +70,7 @@ export default function FloatingStockistBanner({ settings }: { settings: Stockis
           type="button"
           onClick={close}
           aria-label="Close stockist banner"
-          className="flex w-10 shrink-0 cursor-pointer items-center justify-center border-l border-white/10 text-lg leading-none text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-lg leading-none text-white/70 transition-colors hover:bg-white/10 hover:text-white"
         >
           ×
         </button>

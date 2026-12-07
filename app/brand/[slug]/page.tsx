@@ -1,5 +1,9 @@
 // app/brand/[slug]/page.tsx
 import { Suspense } from "react";
+import type { Metadata } from "next";
+import { getSeoMetadata } from "@/lib/seoMetadata";
+import { getSeo } from "@/lib/queries/seo";
+import JsonLd from "@/components/seo/JsonLd";
 import { notFound } from "next/navigation";
 import ProductsPageHero from "@/components/shop/ProductsPageHero";
 import ProductsGridSkeleton from "@/components/shop/ProductsGridSkeleton";
@@ -11,11 +15,12 @@ import { getBrandPage } from "@/lib/queries/products";
 async function ProductBrandContent({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const view = parseListing(await searchParams);
   const { slug } = await params;
-  const { group: brand, filters } = await getBrandPage(slug, view.sort);
+  const [{ group: brand, filters }, seo] = await Promise.all([getBrandPage(slug, view.sort), getSeo("productBrand", slug)]);
   if (!brand) notFound();
 
   return (
     <main>
+      <JsonLd seo={seo} />
       <ProductsPageHero
         breadcrumbLabel={brand.name}
         eyebrow="Explore the range"
@@ -34,6 +39,10 @@ async function ProductBrandContent({ params, searchParams }: { params: Promise<{
       />
     </main>
   );
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  return getSeoMetadata("productBrand", (await params).slug);
 }
 
 // sort / display / page come from the URL, so this part renders per request inside Suspense; the cached query still serves repeats

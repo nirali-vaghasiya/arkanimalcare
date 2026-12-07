@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import PageJsonLd from "@/components/seo/PageJsonLd";
+import { pageSeo } from "@/lib/seoMetadata";
 import Image from "next/image";
 import Link from "next/link";
 import BolusRange from "@/components/product/BolusRange";
@@ -7,11 +9,13 @@ import TeamCTA from "@/components/layout/TeamCTA";
 import ArrowIcon from "@/components/ui/ArrowIcon";
 import TemplateVideo from "@/components/product/template/TemplateVideo";
 
-export const metadata: Metadata = {
+const fallback: Metadata = {
   title: "Udder-Vital Bolus | Ark Animal Care",
   description:
     "A complementary animal feed that supports the animal's udder vitality and general resistance. Slow-release bolus over approximately seven days.",
 };
+
+export const generateMetadata = () => pageSeo("/udder-vital-bolus/", fallback);
 
 const WP = "https://arkanimalcare.getkgkrunch.com";
 const BANNER = `${WP}/wp-content/uploads/2025/12/Web_banner-01_LOW-1500x563.jpg`;
@@ -34,6 +38,7 @@ const facts = [
 export default function UdderVitalBolusPage() {
   return (
     <main>
+      <PageJsonLd uri="/udder-vital-bolus/" />
       {/* Hero */}
       <section className="bg-warm">
         <div className="mx-auto max-w-[1460px] px-4 py-10 sm:px-6 md:py-12 lg:px-8">

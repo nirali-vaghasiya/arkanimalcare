@@ -1,11 +1,15 @@
 // app/our-products_en/page.tsx
 import { Suspense } from "react";
+import PageJsonLd from "@/components/seo/PageJsonLd";
 import ProductsPageHero from "@/components/shop/ProductsPageHero";
 import ProductsGridSkeleton from "@/components/shop/ProductsGridSkeleton";
 import ListingBody from "@/components/shop/ListingBody";
 import TeamCTA from "@/components/layout/TeamCTA";
+import { pageSeo } from "@/lib/seoMetadata";
 import { parseListing } from "@/lib/productSort";
 import { getAllProductsPage } from "@/lib/queries/products";
+
+export const generateMetadata = () => pageSeo("/our-products_en/", { title: "Explore our products | Ark Animal Care" });
 
 async function OurProductsContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const view = parseListing(await searchParams);
@@ -13,6 +17,7 @@ async function OurProductsContent({ searchParams }: { searchParams: Promise<Reco
 
   return (
     <main>
+      <PageJsonLd uri="/our-products_en/" />
       <ProductsPageHero
         breadcrumbLabel="Explore our products"
         eyebrow="Explore our products"

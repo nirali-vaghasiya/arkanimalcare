@@ -1,15 +1,19 @@
 // app/contact-us/page.tsx
 import type { Metadata } from "next";
+import PageJsonLd from "@/components/seo/PageJsonLd";
+import { pageSeo } from "@/lib/seoMetadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ContactForm from "@/components/contact/ContactForm";
 import { getContactAcf } from "@/lib/queries/contact";
 import type { ContactAcf } from "@/types/contact";
 
-export const metadata: Metadata = {
+const fallback: Metadata = {
   title: "Contact the Ark team | Ark Animal Care",
   description: "Questions about a product or finding a local stockist? We welcome your enquiries.",
 };
+
+export const generateMetadata = () => pageSeo("/contact-us/", fallback);
 
 const phoneIcon = <path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z" />;
 
@@ -71,6 +75,7 @@ export default async function ContactPage() {
 
   return (
     <main>
+      <PageJsonLd uri="/contact-us/" />
       {/* Hero */}
       <section className="bg-warm">
         <div className="mx-auto max-w-[1460px] px-4 py-10 sm:px-6 md:py-12 lg:px-8">
@@ -137,7 +142,7 @@ export default async function ContactPage() {
           <div className="rounded-2xl border border-border bg-white p-6 shadow-xl shadow-ink/5 sm:p-8 md:p-10">
             <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">Send us mail</h2>
             <p className="mt-2 mb-7 text-muted">Fields marked * are required.</p>
-            <ContactForm toEmail={acf.contactEmail} />
+            <ContactForm />
           </div>
         </div>
       </section>

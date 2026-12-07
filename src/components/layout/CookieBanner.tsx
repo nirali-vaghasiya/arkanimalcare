@@ -6,7 +6,7 @@
 // "OK" / "Accept settings" are remembered in localStorage (green tick on the button).
 import { useEffect, useState } from "react";
 import type { CookieData, CookieToggleId } from "@/types/cookie";
-import { readPrefs, saveConsent } from "@/lib/consent";
+import { hideButtonFor24h, isButtonHidden, readPrefs, saveConsent } from "@/lib/consent";
 
 const KEY = "ark-cookie-notice-accepted";
 const PREFS_KEY = "ark-cookie-preferences";
@@ -28,8 +28,10 @@ export default function CookieBanner({ data }: { data: CookieData | null }) {
   const [tab, setTab] = useState(0);
   const [accepted, setAccepted] = useState(false);
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
+  const [hidden, setHidden] = useState(false); // floating button hidden for 24h after accepting
 
   useEffect(() => {
+    setHidden(isButtonHidden());
     // the cookie (same as WordPress/Enfold) is the source of truth; localStorage is only a fallback
     const fromCookie = readPrefs();
     if (fromCookie) {
@@ -64,6 +66,8 @@ export default function CookieBanner({ data }: { data: CookieData | null }) {
 
   function accept() {
     saveConsent(prefs);
+    hideButtonFor24h();
+    setHidden(true);
     try {
       localStorage.setItem(KEY, "1");
       localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
@@ -87,7 +91,7 @@ export default function CookieBanner({ data }: { data: CookieData | null }) {
 
   return (
     <>
-      <div className="fixed right-4 bottom-4 z-50 flex flex-col items-end gap-3">
+      <div className={`fixed right-4 bottom-4 z-50 flex flex-col items-end gap-3 ${hidden ? "hidden" : ""}`}>
         {/* small notice */}
         <div
           id="cookie-notice"

@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
+import PageJsonLd from "@/components/seo/PageJsonLd";
+import { pageSeo } from "@/lib/seoMetadata";
 import Link from "next/link";
 import TeamCTA from "@/components/layout/TeamCTA";
 import SectionNav from "@/components/ui/SectionNav";
 import CookieServices from "@/components/legal/CookieServices";
 
-export const metadata: Metadata = {
+const fallback: Metadata = {
   title: "Cookie policy (EU) | Ark Animal Care",
   description: "How Ark Animal Care uses cookies and similar technologies on its website (EEA and Switzerland).",
 };
+
+export const generateMetadata = () => pageSeo("/cookie-policy-eu/", fallback);
 
 const SITE = "https://arkanimalcare.getkgkrunch.com";
 
@@ -182,6 +186,7 @@ const sections: { id: string; title: string; body: React.ReactNode }[] = [
 export default function CookiePolicyPage() {
   return (
     <main>
+      <PageJsonLd uri="/cookie-policy-eu/" />
       {/* Hero */}
       <section className="bg-warm">
         <div className="mx-auto max-w-[1460px] px-4 py-10 sm:px-6 md:py-12 lg:px-8">

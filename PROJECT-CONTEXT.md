@@ -29,6 +29,26 @@
 
 ## Log
 
+### 2026-12-07 (update 66) — Favicon + stockist banner restyle
+- Favicon: `icons: { icon: "/images/cropped-arkfav-1.png" }` in `app/layout.tsx`; old `app/favicon.ico` renamed to `app/favicon.ico.bak` (it would add a second icon link; rename back to undo).
+- `FloatingStockistBanner.tsx`: dark/green card replaced by a white rounded-full pill with theme tokens (`border-border`, `bg-primary/10` pin, `bg-primary` arrow, `text-ink-dark`/`text-muted`, round close button). WP banner bg/color settings no longer used for colours (text, position, exclude ids still from WP). Checked on localhost desktop; mobile not checked.
+
+### 2026-12-07 (update 65) — JSON-LD on the remaining static pages
+- `src/components/seo/PageJsonLd.tsx` (async wrapper, cached `getSeo("page", uri)`; small deviation from "components never fetch", it reuses the metadata call) added to 15 static pages + `/our-products_en`. Verified schema present on 14; `/biotin-hoof-bolus` and `/calcium-bolus` have no WP page at that URI (GraphQL null), so no schema and fallback metadata only (same as WP having none). `/news` also has no WP page, so no schema.
+- `.env`: only `NEXT_PUBLIC_SITE_URL` is missing (set it locally and on Vercel).
+
+### 2026-12-07 (update 64) — JSON-LD schema, sitemap.xml, robots.txt
+- `seo.schema.raw` added to the seo query; `src/lib/seoSchema.ts` swaps WP origin for `NEXT_PUBLIC_SITE_URL` and escapes `<`; `src/components/seo/JsonLd.tsx`. Rendered on home, post, product, category, brand (pages call cached `getSeo` in parallel). NOT on the 15 static pages / news / our-products_en yet.
+- `app/sitemap.ts` (62 URLs: static routes + posts + products + category/brand from filter pills; no trailing slash) and `app/robots.ts` (allow all, disallow `/api/`, sitemap line). Verified on localhost, tsc clean. Schema URLs keep WP's trailing slash (canonical tag does not).
+- User to-do: set `NEXT_PUBLIC_SITE_URL` in production; remember WP robots/sitemap (Yoast) are separate from these.
+
+### 2026-12-07 (update 63) — Yoast SEO via WPGraphQL → `generateMetadata`
+- User installed "WPGraphQL Yoast SEO Addon" on WP. `seo{}` works on page (URI), post/product/productCategory/productBrand (SLUG). Verified on localhost: title, canonical, og:title/type match Yoast.
+- New: `src/lib/queries/seo.ts` (`getSeo`, `use cache` 1h, tags `all`,`seo`,`<type>:<slug>`; failure -> null), `src/lib/seoMetadata.ts` (`seoToMetadata`, `getSeoMetadata`, `pageSeo(uri, fallback)`), `src/types/seo.ts`. `seo` added to `TAG_PATTERN`; `metadataBase` (from `NEXT_PUBLIC_SITE_URL`, else localhost:3000) in `app/layout.tsx`.
+- `generateMetadata` on: home, `[slug]` (post), product, category, brand, `/news`, `/our-products_en`, and the 15 static pages (old hardcoded text kept as fallback via `pageSeo("/<folder>/", fallback)`).
+- Canonical = Yoast path only (WP domain dropped), trailing slash removed (Next redirects `/x/` to `/x`). Empty Yoast description -> layout default stays.
+- Gaps: `/news` has no WP page at `/news/` (seo null) so it uses the fallback title; JSON-LD schema, sitemap.ts, robots.ts not built; most Yoast meta descriptions are empty in WP; og:type of pages shows "article". User to-do: fill Yoast titles/descriptions in WP; set `NEXT_PUBLIC_SITE_URL` for production. Clear: `/api/revalidate?secret=...&tag=seo`.
+
 ### 2026-12-07 (update 62) — Google Site Kit (WP plugin) replaced in Next.js: GA4 + GTM + Consent Mode
 - Finding: WP "Site Kit" 1.192.0 only prints tags through the WP theme, so Next had no analytics. On WP, GA4 `G-TWDD4033Y0` and GTM `GTM-TB9BFZ6L` both come from Site Kit (GA4 + Tag Manager modules). Enfold (Theme Options > Google Services) ALSO injects the same GA4 code after consent, so WP loads it from 2 places (left as is; harmless, WP front is going away).
 - Done: `src/components/layout/GoogleAnalytics.tsx` (used in `app/layout.tsx`), same behaviour as WP: Consent Mode default denied, GA4 + GTM always load (+ GTM noscript), `analytics_storage` -> granted when cookies accepted AND "tracking" toggle on (`isServiceAllowed("tracking")`). `saveConsent` in `src/lib/consent.ts` fires `ark-consent-changed` so it updates without reload.
@@ -475,3 +495,13 @@
 - `BolusRange` has new `only` prop (explicit list, ordered). Flash/Nopa page and Udder-Vital use it.
 - `products.ts` bolus hrefs now point to real product pages `/product/<slug>/` (calcium-bolus, biotin-hoof-bolus, flash-bolus, nopa-bolus, udder-vital-bolus). The hardcoded pages (`/calcium-bolus`, `/biotin-hoof-bolus`, `/udder-vital-bolus`, `/flash-bolus-and-nopa-bolus`) still exist but no card links to them. Delete them only if user confirms.
 - User to-do: check pages in browser (not verified), commit.
+
+### 2026-12-07 (update 65) — Contact form now submits into WPForms (form id 2103)
+- Next: `ContactForm` (client) -> `POST /api/contact` (`app/api/contact/route.ts`, honeypot `website`, validation) -> `src/lib/submitContact.ts` -> WP `POST /wp-json/ark-headless/v1/wpforms-submit`. Mailto fallback removed. New `ui/Spinner.tsx`, `types/contactForm.ts`.
+- WP (ark-headless, local copy): NEW `includes/rest-wpforms.php` + one `require_once` in `ark-headless.php`. Calls WPForms' own `process()` so WPForms sends its notification mail and stores the entry. Fields matched by type/label (no field IDs needed). Allowed forms filter default `[2103]`.
+- Finding: WPForms Lite 2.0.5.2 does not show entries in admin (Pro feature); Lite only keeps a hidden "entry backup". Entries visible in admin need WPForms Pro.
+- NOT verified: live end-to-end (plugin must be uploaded first). Form 2103 does not exist on the local WP.
+- User to-do: re-upload `ark-headless` (rest-wpforms.php + ark-headless.php) live; in WPForms 2103 > Settings > Notifications set Send To + From; test submit.
+- Fix: checkbox must be submitted as choice label (or value if show_values), not choice key (error "selected option is invalid"). Re-upload rest-wpforms.php again.
+- Fix 2: bypass WPForms direct-POST check (filter wpforms_process_anti_spam_direct_post_bypass) in rest-wpforms.php; re-upload again.
+- Fix 3: bypass WPForms time-limit check (filter wpforms_process_time_limit_check_bypass) in rest-wpforms.php; re-upload again.

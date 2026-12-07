@@ -1,12 +1,16 @@
 // app/biotin-hoof-bolus/page.tsx
 import type { Metadata } from "next";
+import PageJsonLd from "@/components/seo/PageJsonLd";
+import { pageSeo } from "@/lib/seoMetadata";
 import BolusPageShell from "@/components/product/BolusPageShell";
 import type { BolusInfoData } from "@/components/product/BolusInfo";
 
-export const metadata: Metadata = {
+const fallback: Metadata = {
   title: "Biotin-Hoof Bolus | Ark Animal Care",
   description: "Biotin supplement bolus to support hoof health, sole ulcers and white-line defects in cattle.",
 };
+
+export const generateMetadata = () => pageSeo("/biotin-hoof-bolus/", fallback);
 
 const data: BolusInfoData = {
   id: "biotin-hoof-bolus",
@@ -26,5 +30,10 @@ const data: BolusInfoData = {
 };
 
 export default function BiotinHoofBolusPage() {
-  return <BolusPageShell data={data} exclude="Biotin-Hoof Bolus" />;
+  return (
+    <>
+      <PageJsonLd uri="/biotin-hoof-bolus/" />
+      <BolusPageShell data={data} exclude="Biotin-Hoof Bolus" />
+    </>
+  );
 }

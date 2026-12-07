@@ -1,17 +1,22 @@
 // app/stockists/page.tsx
 import type { Metadata } from "next";
+import PageJsonLd from "@/components/seo/PageJsonLd";
+import { pageSeo } from "@/lib/seoMetadata";
 import ProductsPageHero from "@/components/shop/ProductsPageHero";
 import SlpLocator from "@/components/slp/SlpLocator";
 import TeamCTA from "@/components/layout/TeamCTA";
 import { getSlpSettings, getWpPage } from "@/lib/slp";
 
-export const metadata: Metadata = { title: "Our Stockists | Ark Animal Care" };
+const fallback: Metadata = { title: "Our Stockists | Ark Animal Care" };
+
+export const generateMetadata = () => pageSeo("/stockists/", fallback);
 
 export default async function StockistsPage() {
   const [settings, page] = await Promise.all([getSlpSettings(), getWpPage("stockists")]);
 
   return (
     <>
+      <PageJsonLd uri="/stockists/" />
       <ProductsPageHero
         breadcrumbLabel="Our stockists"
         eyebrow="Our stockists"

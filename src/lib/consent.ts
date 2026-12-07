@@ -29,6 +29,17 @@ export function getCookie(name: string): string | null {
   return hit ? decodeURIComponent(hit.slice(name.length + 1)) : null;
 }
 
+// floating cookie button stays hidden for 24h after accepting (the cookie itself expires after 24h)
+const HIDE_COOKIE = "ark_cookie_btn_hidden";
+export function hideButtonFor24h() {
+  if (typeof document === "undefined") return;
+  const secure = location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${HIDE_COOKIE}=1; Path=/; Max-Age=${60 * 60 * 24}; SameSite=Lax${secure}`;
+}
+export function isButtonHidden(): boolean {
+  return getCookie(HIDE_COOKIE) === "1";
+}
+
 export function isConsentGiven(): boolean {
   return getCookie("aviaCookieConsent") === "true";
 }

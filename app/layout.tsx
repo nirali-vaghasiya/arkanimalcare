@@ -28,6 +28,9 @@ const headingFont = Montserrat({
 });
 
 export const metadata: Metadata = {
+  // canonical/OG paths from Yoast are relative, so they need a base
+  icons: { icon: "/images/cropped-arkfav-1.png" },
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: "Ark Animal Care",
   description: "Practical animal care since 1987. Nutrition, health and farm hygiene products from Ark Animal Care, Ireland.",
 };

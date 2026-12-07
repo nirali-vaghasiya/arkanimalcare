@@ -2,11 +2,14 @@
 import ProductsPageHero from "@/components/shop/ProductsPageHero";
 import NewsCard from "@/components/news/NewsCard";
 import TeamCTA from "@/components/layout/TeamCTA";
+import { pageSeo } from "@/lib/seoMetadata";
 import { getAllPosts } from "@/lib/queries/posts";
 import { excerpt } from "@/lib/wpLink";
 import { getPostImage, getPostCategory, formatPostDate, decodeWPEntities } from "@/lib/postHelpers";
 
 const WP_URL = process.env.NEXT_PUBLIC_WP_URL as string;
+
+export const generateMetadata = () => pageSeo("/news/", { title: "News and insights | Ark Animal Care" });
 
 export default async function NewsPage() {
   const posts = await getAllPosts(); // 1 cached call, all cards
