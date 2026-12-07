@@ -6,6 +6,7 @@
 // "OK" / "Accept settings" are remembered in localStorage (green tick on the button).
 import { useEffect, useState } from "react";
 import type { CookieData, CookieToggleId } from "@/types/cookie";
+import { readPrefs, saveConsent } from "@/lib/consent";
 
 const KEY = "ark-cookie-notice-accepted";
 const PREFS_KEY = "ark-cookie-preferences";
@@ -29,6 +30,13 @@ export default function CookieBanner({ data }: { data: CookieData | null }) {
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
 
   useEffect(() => {
+    // the cookie (same as WordPress/Enfold) is the source of truth; localStorage is only a fallback
+    const fromCookie = readPrefs();
+    if (fromCookie) {
+      setAccepted(true);
+      setPrefs(fromCookie);
+      return;
+    }
     try {
       setAccepted(localStorage.getItem(KEY) === "1");
       const saved = localStorage.getItem(PREFS_KEY);
@@ -55,6 +63,7 @@ export default function CookieBanner({ data }: { data: CookieData | null }) {
   }, [open, modal]);
 
   function accept() {
+    saveConsent(prefs);
     try {
       localStorage.setItem(KEY, "1");
       localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
