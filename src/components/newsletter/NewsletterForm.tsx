@@ -13,7 +13,7 @@ const field =
   "mt-1.5 w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-ink-dark outline-none transition-colors placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 interface MailchimpReply {
-  result: "success" | "error";
+  result: "success" | "error" | "redirect";
   msg: string;
 }
 
@@ -68,6 +68,13 @@ export default function NewsletterForm() {
     setStatus({ kind: "pending" });
     try {
       const reply = await subscribeJsonp(new FormData(form));
+      if (reply.result === "redirect") {
+        // Mailchimp wants a captcha, which only its own hosted page can show
+        form.target = "_blank";
+        form.submit();
+        setStatus({ kind: "success", msg: "Please complete the verification in the new tab to finish subscribing." });
+        return;
+      }
       const msg = stripTags(reply.msg);
       setStatus({ kind: reply.result, msg });
       if (reply.result === "success") form.reset();
