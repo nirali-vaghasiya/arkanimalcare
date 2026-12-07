@@ -3,7 +3,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import MobileMenu from "@/components/layout/MobileMenu";
 import SocialLinks from "@/components/layout/SocialLinks";
@@ -13,12 +12,6 @@ import type { HeaderData } from "@/types/header";
 export default function Header({ data }: { data: HeaderData }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [closed, setClosed] = useState(false); // desktop dropdown forced shut after a link click
-  const pathname = usePathname();
-
-  // also close on any route change (back/forward, other links)
-  useEffect(() => {
-    setClosed(true);
-  }, [pathname]);
 
   // lock body scroll while the full-screen mobile menu is open
   useEffect(() => {
@@ -69,7 +62,7 @@ export default function Header({ data }: { data: HeaderData }) {
           <ul className="flex items-center gap-8">
             {menu.map((link) => (
               <li key={link.id} className="group relative" onMouseLeave={() => setClosed(false)}>
-                <Link href={link.href} className="flex items-center gap-1.5 text-sm font-semibold tracking-wide whitespace-nowrap text-ink-dark uppercase">
+                <Link href={link.href} onClick={() => setClosed(true)} className="flex items-center gap-1.5 text-sm font-semibold tracking-wide whitespace-nowrap text-ink-dark uppercase">
                   {link.label}
                   {link.children.length > 0 && (
                     <svg viewBox="0 0 12 8" className="h-2.5 w-2.5 fill-none stroke-current transition-transform duration-200 group-hover:rotate-180">
