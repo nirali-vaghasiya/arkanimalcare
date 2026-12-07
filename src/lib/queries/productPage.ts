@@ -35,7 +35,9 @@ interface GqlProduct {
   shortDescription: string | null;
   image: GqlImage | null;
   galleryImages: { nodes: GqlImage[] } | null;
-  productCategories: { nodes: (GqlTerm & { products: { nodes: GqlRelated[] } | null })[] } | null;
+  productCategories: { nodes: GqlTerm[] } | null;
+  // only the first category's products are fetched (the rest of the categories are just chips)
+  relatedCategory: { nodes: { products: { nodes: GqlRelated[] } | null }[] } | null;
   productBrands: { nodes: GqlTerm[] } | null;
   metaData: MetaItem[] | null;
   arkExtras?: string | null;
@@ -50,7 +52,8 @@ const productQuery = (withExtras: boolean) => `query ProductPage($slug: ID!, $ke
     description(format: RENDERED) shortDescription(format: RENDERED)
     image { databaseId sourceUrl altText }
     galleryImages { nodes { databaseId sourceUrl altText } }
-    productCategories { nodes { databaseId name slug
+    productCategories { nodes { databaseId name slug } }
+    relatedCategory: productCategories(first: 1) { nodes {
       products(first: 6, where: { visibility: CATALOG, orderby: [{ field: DATE, order: DESC }] }) { nodes { databaseId name slug image { sourceUrl altText } } }
     } }
     productBrands { nodes { databaseId name slug } }
@@ -137,7 +140,7 @@ async function loadProductPage(slug: string): Promise<ProductPageData> {
   }
   if (!product.description.trim()) product.description = content;
 
-  const first = g.productCategories?.nodes[0];
+  const first = g.relatedCategory?.nodes[0];
   const related = (first?.products?.nodes ?? [])
     .filter((r) => r.databaseId !== g.databaseId)
     .slice(0, 5)
