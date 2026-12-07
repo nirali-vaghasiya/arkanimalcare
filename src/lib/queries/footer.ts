@@ -1,37 +1,13 @@
 // src/lib/queries/footer.ts
-import { fetchGraphQL } from "@/lib/graphql-client";
-import { getMenu, getMenuId } from "@/lib/queries/menu";
+import { buildTree } from "@/lib/queries/menu";
+import { getSite } from "@/lib/queries/site";
 import { clean, wpPath } from "@/lib/wpLink";
-import type { FooterAcfRaw, FooterData } from "@/types/footer";
+import type { FooterData } from "@/types/footer";
 
-const FOOTER_QUERY = `
-  query FooterSettings {
-    headerFooterAcfHeadless {
-      footerAcfHeadless {
-        footerLogo { node { sourceUrl altText mediaDetails { width height } } }
-        footerAboutText footerCompanyRegistration footerQuickLinksHeading footerContactHeading
-        footerAddress
-        footerCtaButton { url title target }
-        footerWatermarkText footerCopyright
-        footerBottomLinks { bottomLink { url title target } }
-      }
-    }
-  }
-`;
-
-async function getAcf(): Promise<FooterAcfRaw | null> {
-  try {
-    const data = await fetchGraphQL<{ headerFooterAcfHeadless: { footerAcfHeadless: FooterAcfRaw | null } | null }>(FOOTER_QUERY);
-    return data.headerFooterAcfHeadless?.footerAcfHeadless ?? null;
-  } catch {
-    return null;
-  }
-}
-
-// layout calls this once; ACF and the menu id are independent, so they load in parallel
+// layout calls this once; all global data comes from the single getSite() query
 export async function getFooter(): Promise<FooterData> {
-  const [acf, menuId] = await Promise.all([getAcf(), getMenuId("footerAcfHeadless", "footerMenu")]);
-  const menu = await getMenu(menuId);
+  const { footer: acf, menuItems } = await getSite();
+  const menu = buildTree(menuItems);
   const logo = acf?.footerLogo?.node;
   const cta = acf?.footerCtaButton?.url ? acf.footerCtaButton : null;
   const ctaHref = wpPath(cta?.url, "");

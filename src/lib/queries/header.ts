@@ -1,38 +1,16 @@
 // src/lib/queries/header.ts
-import { fetchGraphQL } from "@/lib/graphql-client";
 import { clean, wpPath } from "@/lib/wpLink";
-import { getMenu, getMenuId } from "@/lib/queries/menu";
-import type { HeaderAcfRaw, HeaderData } from "@/types/header";
-
-const HEADER_QUERY = `
-  query HeaderSettings {
-    headerFooterAcfHeadless {
-      headerAcfHeadless {
-        headerLogo { node { sourceUrl altText mediaDetails { width height } } }
-        headerPhone headerEmail
-        headerCtaButton { url title target }
-        headerSocialLinks { socialIcon socialUrl }
-      }
-    }
-  }
-`;
+import { buildTree } from "@/lib/queries/menu";
+import { getSite } from "@/lib/queries/site";
+import type { HeaderData } from "@/types/header";
 
 // keep only the <svg> block, so a wrongly pasted <a> or <script> in the ACF field cannot break or poison the markup
 const svgOnly = (html: string) => clean(html).match(/<svg[\s\S]*?<\/svg>/i)?.[0] ?? "";
 
-async function getAcf(): Promise<HeaderAcfRaw | null> {
-  try {
-    const data = await fetchGraphQL<{ headerFooterAcfHeadless: { headerAcfHeadless: HeaderAcfRaw | null } | null }>(HEADER_QUERY);
-    return data.headerFooterAcfHeadless?.headerAcfHeadless ?? null;
-  } catch {
-    return null;
-  }
-}
-
-// layout calls this once; ACF and the menu id are independent, so they load in parallel
+// layout calls this once; all global data comes from the single getSite() query
 export async function getHeader(): Promise<HeaderData> {
-  const [acf, menuId] = await Promise.all([getAcf(), getMenuId("headerAcfHeadless", "headerMenu")]);
-  const menu = await getMenu(menuId);
+  const { header: acf, menuItems } = await getSite();
+  const menu = buildTree(menuItems);
   const logo = acf?.headerLogo?.node;
 
   const socials = (acf?.headerSocialLinks ?? []).flatMap((s) =>

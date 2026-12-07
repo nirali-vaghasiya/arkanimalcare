@@ -5,7 +5,7 @@ import { TAG_PATTERN } from "@/lib/cacheTags";
 
 // Manual cache clear (secret required):
 //   ?tag=all                      everything
-//   ?tag=products | news | stockists | categories | brands
+//   ?tag=products | news | stockists | cookies | categories | brands
 //   ?tag=product:calf-saver,category:cattle,brand:bolus-range,post:my-post,page:news,page:our-products
 //   ?path=/product/calf-saver     also drops the rendered page for that URL
 export async function GET(request: NextRequest) {

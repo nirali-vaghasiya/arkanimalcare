@@ -3,11 +3,34 @@ import SectionNav from "@/components/ui/SectionNav";
 import { clean } from "@/lib/wpLink";
 import type { TermsAcf } from "@/types/terms";
 
-// email inside a clause becomes a mailto link
-function withLinks(text: string) {
+// <a href="..."> typed into the ACF text becomes a real link (only mailto:/tel:/http(s) are allowed);
+// any remaining bare email becomes a mailto link
+const SAFE_HREF = /^(mailto:|tel:|https?:\/\/)/i;
+const A_TAG = /<a\s+[^>]*?href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+
+function linkEmails(text: string, keyPrefix: string) {
   return text.split(/([\w.+-]+@[\w-]+\.[\w.-]+)/).map((part, i) =>
-    i % 2 === 1 ? <a key={i} href={`mailto:${part}`}>{part}</a> : part,
+    i % 2 === 1 ? <a key={`${keyPrefix}-${i}`} href={`mailto:${part}`}>{part}</a> : part,
   );
+}
+
+function withLinks(text: string) {
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  let n = 0;
+  for (const m of text.matchAll(A_TAG)) {
+    out.push(...linkEmails(text.slice(last, m.index), `t${n}`));
+    const label = m[2].replace(/<[^>]*>/g, "");
+    out.push(
+      SAFE_HREF.test(m[1].trim())
+        ? <a key={`a${n}`} href={m[1].trim()}>{label}</a>
+        : label,
+    );
+    last = m.index + m[0].length;
+    n++;
+  }
+  out.push(...linkEmails(text.slice(last), `t${n}`));
+  return out;
 }
 
 export default function TermsBody({ acf }: { acf: TermsAcf }) {

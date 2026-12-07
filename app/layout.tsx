@@ -4,10 +4,12 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Montserrat } from "next/font/google";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import CookieBanner from "@/components/layout/CookieBanner";
 import FloatingStockistBanner from "@/components/stockist/FloatingStockistBanner";
 import { getStockistSettings } from "@/lib/stockists";
 import { getHeader } from "@/lib/queries/header";
 import { getFooter } from "@/lib/queries/footer";
+import { getCookieData } from "@/lib/queries/cookie";
 import "./globals.css";
 
 const bodyFont = Plus_Jakarta_Sans({
@@ -32,7 +34,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [stockistSettings, header, footer] = await Promise.all([getStockistSettings(), getHeader(), getFooter()]);
+  const [stockistSettings, header, footer, cookie] = await Promise.all([getStockistSettings(), getHeader(), getFooter(), getCookieData()]);
   return (
     <html
       lang="en"
@@ -45,6 +47,7 @@ export default async function RootLayout({
         <Suspense fallback={null}>
           <FloatingStockistBanner settings={stockistSettings} />
         </Suspense>
+        <CookieBanner data={cookie} />
       </body>
     </html>
   );

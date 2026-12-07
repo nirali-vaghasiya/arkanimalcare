@@ -9,14 +9,14 @@ import ArrowIcon from "@/components/ui/ArrowIcon";
 const field =
   "mt-1.5 w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-ink-dark outline-none transition-colors placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/15";
 
-export default function ContactForm() {
+export default function ContactForm({ toEmail }: { toEmail: string | null }) {
   const [opened, setOpened] = useState(false);
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const d = new FormData(e.currentTarget);
     const body = `${d.get("message")}\n\n— ${d.get("name")} (${d.get("email")})`;
-    window.location.href = `mailto:info@arkanimalcare.ie?subject=${encodeURIComponent(String(d.get("subject")))}&body=${encodeURIComponent(body)}`;
+    window.location.href = `mailto:${toEmail ?? ""}?subject=${encodeURIComponent(String(d.get("subject")))}&body=${encodeURIComponent(body)}`;
     setOpened(true);
   }
 
